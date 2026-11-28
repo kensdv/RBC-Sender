@@ -14,8 +14,11 @@ import { publicSmtp, publicSendSettings, getGraphAccessToken, msRtMailboxInfo, m
 import { escapeHtml } from './placeholders.js';
 import { transaction } from './db.js';
 import { DEFAULT_AI_RULES } from './default-ai-rules.js';
+import { getCoreRules, runBrain, ensureAuditNotification, auditSnapshot, auditText, listMemory, studyCampaign, notify } from './ai-core.js';
+import { scoreInbox } from './inbox.js';
+import { PRESETS, installPreset, nextCron, nextRun, parseCron, describeCron, presetFor } from './automation.js';
 import { EXTRA_TEMPLATES } from '../client/src/letterTemplates.js';
-import { createEmitter, telegramStatus, saveTelegram, sendTelegram, formatEvent } from './telegram.js';
+import { createEmitter, telegramStatus, saveTelegram, sendTelegram, formatEvent, formatDigest } from './telegram.js';
 import { listEvents } from './events.js';
 import { createDeliverability } from './deliverability.js';
 
@@ -566,7 +569,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
   app.post('/api/telegram/test', async () => {
     const status = telegramStatus(db, config);
     if (!status.configured) fail('Configure bot token and chat ID first', 400);
-    const res = await sendTelegram(db, config, `✅ <b>RUBICON EMAIL SUITE</b>\n${'─'.repeat(18)}\nTelegram link is live.\nReports will land here.\n🕐 ${new Date().toLocaleString('en-GB', { hour12: false })}`);
+    const res = await sendTelegram(db, config, `? <b>RUBICON</b> · <b>LINK LIVE</b>\n--------------------\n<b>Channel</b>  Telegram\n<b>State</b>    connected\n<b>Time</b>     ${new Date().toLocaleString('en-GB', { hour12: false })}\n<i>Rubicon Email Suite</i>`);
     if (!res.ok) fail(`Telegram error: ${res.error}`, 400);
     return { ok: true };
   });
@@ -644,6 +647,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
     try {
       const ids = Array.isArray(request.body?.ids) ? request.body.ids.map(Number).filter(Number.isFinite) : [];
       const result = await mailer.verifyAll({ ids });
+      for (const a of (result.results || [])) emit('smtp_check', { label: a.label, host: a.host, ok: a.ok, error: a.error });
       if (!ids.length) {
         const bad = (result.results || []).filter((x) => !x.ok);
         emit('smtp_check', {
@@ -713,6 +717,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
       || db.prepare('SELECT send_mode FROM send_settings WHERE id = 1').get()?.send_mode
       || 'smtp';
     const account = info.account || '';
+    emit('test_send', { to, mode: activeMode, response: account ? `accepted via ${account}` : 'accepted by the engine' });
     emit('info', { message: `test accepted via ${activeMode.toUpperCase()}${account ? ` (${account})` : ''} → ${to}` });
     return {
       ok: true,
@@ -1012,7 +1017,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
     const row = db.prepare('SELECT ai_endpoint, ai_key_encrypted, ai_model, ai_rules, disclaimer_text, disclaimer_in_pdf FROM send_settings WHERE id = 1').get() || {};
     const endpoint = row.ai_endpoint || '';
     const aiKey = row.ai_key_encrypted && config ? decryptSecret(row.ai_key_encrypted, config.credentialKey) : '';
-    const rules = row.ai_rules || DEFAULT_AI_RULES;
+    const rules = getCoreRules(db);
     if (!endpoint || !aiKey) fail('AI endpoint and key must be configured in SETTINGS');
     const wantsAttachment = Boolean(body.format || body.preset)
       || /\bpdf\b|\battach(?:ment|ed)?\b|\bdoc(?:ument)?\s*(file|attach)|\bfile\s*attach|invoice pdf|brochure|\bstatement\s*(pdf|file)|\bgenerate a \w+ file\b/i.test(prompt);
@@ -1095,7 +1100,7 @@ GENERATION RULES — hard requirements for every new letter:
     const direction = String(body.prompt || '').slice(0, 1000);
     const tone = String(body.tone || '').slice(0, 60);
     const audience = String(body.audience || '').slice(0, 300);
-    const rules = row.ai_rules || DEFAULT_AI_RULES;
+    const rules = getCoreRules(db);
     const model = text(body.model || '', 'model', 200) || row.ai_model;
     const systemPrompt = `You are a world-class email subject-line writer. Produce ${count} DISTINCT subject lines for the email below.
 
@@ -1183,7 +1188,7 @@ VAULT: ${JSON.stringify(meta)}`;
     const row = db.prepare('SELECT ai_endpoint, ai_key_encrypted, ai_model, ai_rules FROM send_settings WHERE id = 1').get() || {};
     const endpoint = row.ai_endpoint || '';
     const aiKey = row.ai_key_encrypted && config ? decryptSecret(row.ai_key_encrypted, config.credentialKey) : '';
-    const rules = row.ai_rules || DEFAULT_AI_RULES;
+    const rules = getCoreRules(db);
     if (!endpoint || !aiKey) fail('AI endpoint and key must be configured in SETTINGS');
     const model = text(body.model || '', 'model', 200) || row.ai_model;
     const allowed = new Set(['user', 'assistant', 'system']);
@@ -1442,7 +1447,13 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
     // Clamp score
     score = Math.max(0, Math.min(100, score));
 
-    return { score, issues, dkimEnabled, dkimConfigured, sendMode };
+    const inbox = scoreInbox(db, {
+      subject: subject || '',
+      html: html || '',
+      text: text || '',
+      campaignId: body.campaignId ? Number(body.campaignId) : null,
+    });
+    return { score, issues, dkimEnabled, dkimConfigured, sendMode, inbox, inboxScore: inbox.score, grade: inbox.grade };
   });
 
   // ── Subject A/B Testing ──
@@ -2689,7 +2700,9 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       text(body.aiEndpoint || '', 'aiEndpoint', 1000),
       aiKeyEncrypted,
       text(body.aiModel || '', 'aiModel', 200),
-      text(body.aiRules || '', 'aiRules', 60000),
+      // Core rules are server-owned memory. The panel can read them but never
+      // overwrite them, so a stray save cannot weaken the constitution.
+      db.prepare('SELECT ai_rules FROM send_settings WHERE id = 1').get()?.ai_rules || DEFAULT_AI_RULES,
       [0, 1, 2].includes(Number(body.relaySecure)) ? Number(body.relaySecure) : 0,
       text(body.relayUsername || '', 'relayUsername', 320),
       typeof body.relayPassword === 'string' && body.relayPassword.trim() ? encryptSecret(body.relayPassword.trim(), config.credentialKey) : (db.prepare('SELECT relay_password_encrypted FROM send_settings WHERE id = 1').get()?.relay_password_encrypted || ''),
@@ -2743,6 +2756,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       `);
       for (const record of unique) statement.run(record.email, record.firstName, record.lastName, record.company, JSON.stringify(record.custom), listName, now, now);
     });
+    emit('import', { imported: unique.length, merged: parsed.records.length - unique.length, errors: parsed.errors?.length || 0, list: listName });
     return { imported: unique.length, duplicates: parsed.records.length - unique.length, errors: parsed.errors, list: listName };
   });
 
@@ -3024,6 +3038,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       .map(([domain, info]) => ({ domain, stack: info.provider, count: domainCounts[domain] || 0, mx: info.mx }))
       .sort((a, b) => b.count - a.count);
     emit('sorter', { message: `done — ${providers.length} provider bucket(s) · ${judged.length} judged webmail domain(s) · ${valid.length} clean` });
+    emit('sort_done', { clean: valid.length, duplicates: dupes, invalid: invalid.length, total: found.length });
     return {
       total: found.length, unique: emails.length, dupes,
       buckets: ordered, invalid, disposable, roleBased,
@@ -3158,6 +3173,19 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       if (timestamp < Date.now() - 60000) fail('Scheduled date cannot be in the past');
       scheduledFor = new Date(timestamp).toISOString();
     }
+    // The inbox gate. Hard blockers stop the queue; a weak score is recorded
+    // as a suggestion so the next campaign can be better than this one.
+    const gate = scoreInbox(db, { subject: campaign.subject, html: campaign.html, text: campaign.text, campaignId: id });
+    if (gate.blockers.length) fail(`Inbox gate: ${gate.blockers.join(' ')}`, 400);
+    if (gate.score < 75) {
+      notify(db, {
+        kind: 'suggestion', tone: gate.score < 60 ? 'warning' : 'info', dedupe: `sug:gate:${id}`,
+        title: `Campaign #${id} queued at ${gate.score}/100 inbox readiness`,
+        body: [...gate.blockers, ...gate.warnings].slice(0, 6).join('\n') || 'Run the spam check and fix the weakest checks.',
+        action: { type: 'goto', tab: 'compose' },
+      });
+    }
+
     const variants = db.prepare('SELECT id, is_winner FROM subject_variants WHERE campaign_id = ? ORDER BY id').all(id);
     const winner = variants.find((v) => v.is_winner);
     transaction(db, () => {
@@ -3179,7 +3207,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       preflight = await worker.preflight(id, { force: true });
     }
     worker.kick();
-    return { id, queued: recipients.length, scheduledFor, preflight };
+    return { id, queued: recipients.length, scheduledFor, preflight, inbox: { score: gate.score, grade: gate.grade, warnings: gate.warnings } };
   });
 
   app.post('/api/campaigns/:id/pause', async (request) => {
@@ -3489,22 +3517,163 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
     return reply.sendFile('index.html');
   });
 
+  // ── RUBICON CORE MEMORY ──
+  // The constitution + everything the machine learned. Read-only by design.
+  app.get('/api/ai/core', async () => {
+    const snapshot = auditSnapshot(db);
+    const memory = listMemory(db, 50);
+    const suggestions = db.prepare("SELECT id, kind, title, body, tone, action_json, created_at FROM notifications WHERE kind = 'suggestion' AND read_at IS NULL ORDER BY id DESC LIMIT 20").all()
+      .map((n) => ({ ...n, action: n.action_json ? JSON.parse(n.action_json) : null }));
+    return {
+      constitution: DEFAULT_AI_RULES,
+      rules: getCoreRules(db),
+      locked: true,
+      memory,
+      suggestions,
+      snapshot,
+      audit: auditText(snapshot),
+    };
+  });
+
+  app.post('/api/ai/brain', async () => {
+    const result = runBrain(db);
+    return { ok: true, ...result };
+  });
+
+  app.post('/api/ai/learn/:campaignId', async (request) => {
+    const result = studyCampaign(db, Number(request.params.campaignId));
+    if (!result) fail('Campaign not found or has no sent deliveries', 404);
+    runBrain(db);
+    return { ok: true, ...result };
+  });
+
+  // ── NOTIFICATIONS — Rubicon AI's own feed, one source only ──
+  const parseNotification = (n) => ({
+    id: n.id, source: n.source, kind: n.kind, title: n.title, body: n.body,
+    tone: n.tone, read: Boolean(n.read_at), createdAt: n.created_at,
+    action: n.action_json ? (() => { try { return JSON.parse(n.action_json); } catch { return null; } })() : null,
+  });
+
+  app.get('/api/notifications', async (request) => {
+    const after = Number(request.query?.after) || 0;
+    const limit = Math.min(100, Math.max(1, Number(request.query?.limit) || 50));
+    const rows = after
+      ? db.prepare('SELECT * FROM notifications WHERE id > ? ORDER BY id ASC LIMIT ?').all(after, limit)
+      : db.prepare('SELECT * FROM notifications ORDER BY id DESC LIMIT ?').all(limit);
+    const settings = db.prepare('SELECT send_mode, dkim_enabled, dkim_key_encrypted, dkim_domain, dkim_selector FROM send_settings WHERE id = 1').get() || {};
+    const providerSigned = ['graph', 'gmail', 'api'].includes(settings.send_mode || 'smtp');
+    return {
+      notifications: rows.map(parseNotification),
+      cursor: db.prepare('SELECT COALESCE(MAX(id), 0) c FROM notifications').get().c,
+      unread: db.prepare('SELECT COUNT(*) c FROM notifications WHERE read_at IS NULL').get().c,
+      total: db.prepare('SELECT COUNT(*) c FROM notifications').get().c,
+      dkim: {
+        needed: !providerSigned && (!settings.dkim_enabled || !settings.dkim_key_encrypted),
+        enabled: Boolean(settings.dkim_enabled),
+        configured: Boolean(settings.dkim_key_encrypted),
+        domain: settings.dkim_domain || '',
+        selector: settings.dkim_selector || '',
+        providerSigned,
+      },
+      source: 'Rubicon AI',
+    };
+  });
+
+  app.post('/api/notifications/read-all', async () => {
+    const now = new Date().toISOString();
+    db.prepare('UPDATE notifications SET read_at = ? WHERE read_at IS NULL').run(now);
+    return { ok: true };
+  });
+
+  app.post('/api/notifications/:id/read', async (request) => {
+    db.prepare('UPDATE notifications SET read_at = ? WHERE id = ?').run(new Date().toISOString(), Number(request.params.id));
+    return { ok: true };
+  });
+
+  app.delete('/api/notifications/:id', async (request) => {
+    db.prepare('DELETE FROM notifications WHERE id = ?').run(Number(request.params.id));
+    return { ok: true };
+  });
+
+  app.delete('/api/notifications', async () => {
+    const r = db.prepare('DELETE FROM notifications').run();
+    return { ok: true, cleared: r.changes || 0 };
+  });
+
+  app.post('/api/notifications/audit', async () => {
+    const { snapshot } = ensureAuditNotification(db);
+    return { ok: true, snapshot, text: auditText(snapshot) };
+  });
+
+  // ── PREFLIGHT — the inbox gate, before a campaign is queued ──
+  app.post('/api/preflight', async (request) => {
+    const body = request.body || {};
+    return scoreInbox(db, {
+      subject: String(body.subject || ''),
+      html: String(body.html || ''),
+      text: String(body.text || ''),
+      campaignId: body.campaignId ? Number(body.campaignId) : null,
+    });
+  });
+
+  // ── AUTOMATION — cron on this server, no outside service ──
+  app.get('/api/automation/presets', async () => {
+    const installed = db.prepare("SELECT preset, id, status, cron, run_at FROM ai_tasks WHERE preset != ''").all();
+    return {
+      presets: PRESETS.map((p) => {
+        const hit = installed.find((t) => t.preset === p.preset);
+        return { ...p, description: p.description, installed: Boolean(hit), taskId: hit?.id || null, nextRun: hit?.run_at || null };
+      }),
+    };
+  });
+
+  app.post('/api/automation/presets/:key', async (request) => {
+    const result = installPreset(db, request.params.key);
+    if (!result) fail('Unknown automation preset', 404);
+    return { ok: true, ...result };
+  });
+
   // ── AI TASKS — scheduled autonomous actions, no operator needed ──
   app.get('/api/ai/tasks', async () => ({
-    tasks: db.prepare('SELECT id, text, run_at, repeat, status, last_result, created_at FROM ai_tasks ORDER BY run_at ASC').all(),
+    tasks: db.prepare('SELECT id, name, text, run_at, repeat, cron, preset, enabled, status, last_result, last_run_at, run_count, created_at FROM ai_tasks ORDER BY run_at ASC').all()
+      .map((t) => ({ ...t, schedule: t.cron ? describeCron(t.cron) : (t.repeat || 'once') })),
   }));
 
   app.post('/api/ai/tasks', async (request) => {
     const body = request.body || {};
     const taskText = text(body.text, 'text', 2000, true);
-    const at = Date.parse(String(body.runAt || ''));
-    if (!Number.isFinite(at)) fail('runAt must be a date/time');
+    const cron = String(body.cron || '').trim().slice(0, 100);
+    if (cron && !parseCron(cron)) fail('Cron must be 5 fields: minute hour day month weekday');
+    let at = Date.parse(String(body.runAt || ''));
+    if (!Number.isFinite(at) && cron) at = Date.parse(nextCron(cron, new Date()) || '');
+    if (!Number.isFinite(at)) fail('runAt must be a date/time (or give a valid cron)');
     if (at > Date.now() + 366 * 86400000) fail('runAt is too far out');
-    const repeat = ['', 'daily', 'weekly'].includes(body.repeat) ? body.repeat : '';
+    const repeat = ['', 'hourly', 'daily', 'weekly'].includes(body.repeat) ? body.repeat : '';
+    const name = text(body.name || '', 'name', 120);
+    const preset = presetFor(body.preset) ? body.preset : '';
     const now = new Date().toISOString();
-    const r = db.prepare('INSERT INTO ai_tasks (text, run_at, repeat, status, last_result, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run(taskText, new Date(at).toISOString(), repeat, 'pending', '', now, now);
-    return { id: Number(r.lastInsertRowid) };
+    const r = db.prepare('INSERT INTO ai_tasks (name, text, run_at, repeat, cron, preset, status, last_result, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(name, taskText, new Date(at).toISOString(), repeat, cron, preset, 'pending', '', now, now);
+    return { id: Number(r.lastInsertRowid), runAt: new Date(at).toISOString() };
+  });
+
+  app.patch('/api/ai/tasks/:id', async (request) => {
+    const id = Number(request.params.id);
+    if (request.body?.enabled !== undefined) {
+      db.prepare('UPDATE ai_tasks SET enabled = ?, updated_at = ? WHERE id = ?')
+        .run(request.body.enabled ? 1 : 0, new Date().toISOString(), id);
+    }
+    return { ok: true };
+  });
+
+  app.post('/api/ai/tasks/:id/run', async (request) => {
+    const id = Number(request.params.id);
+    const task = db.prepare('SELECT id FROM ai_tasks WHERE id = ?').get(id);
+    if (!task) fail('Task not found', 404);
+    db.prepare("UPDATE ai_tasks SET status = 'pending', run_at = ?, updated_at = ? WHERE id = ?")
+      .run(new Date(Date.now() - 1000).toISOString(), new Date().toISOString(), id);
+    runDueAiTasks().catch(() => {});
+    return { ok: true, queued: true };
   });
 
   app.delete('/api/ai/tasks/:id', async (request) => {
@@ -3541,13 +3710,81 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
     return data;
   }
 
+  // ── Automation engine ──
+  // Built-in operations run on this server with no external service. Free-text
+  // tasks are translated by the configured AI and executed through the same
+  // guarded API a human uses.
+  function bounceSweep() {
+    const rows = db.prepare("SELECT id, email, kind, reason FROM bounces WHERE classification = '' OR classification IS NULL ORDER BY id LIMIT 500").all();
+    let hard = 0, soft = 0, spam = 0, complaint = 0;
+    const now = new Date().toISOString();
+    for (const b of rows) {
+      const r = String(b.reason || '').toLowerCase();
+      let classification = 'technical';
+      if (/5\.1\.1|user unknown|mailbox not found|no such user|invalid recipient/.test(r)) classification = 'hard';
+      else if (/mailbox full|quota exceeded|over quota/.test(r)) classification = 'soft';
+      else if (/spam|blocked|rejected|policy/.test(r)) classification = 'spam';
+      else if (/abuse|complaint|fraud/.test(r)) classification = 'complaint';
+      if (classification === 'hard') hard++;
+      else if (classification === 'soft') soft++;
+      else if (classification === 'spam') spam++;
+      else if (classification === 'complaint') complaint++;
+      const action = ['hard', 'complaint'].includes(classification) ? 'auto_suppressed' : classification === 'spam' ? 'flagged' : 'retained';
+      db.prepare('UPDATE bounces SET classification = ?, suppression_action = ? WHERE id = ?').run(classification, action, b.id);
+      if (action === 'auto_suppressed') db.prepare('UPDATE recipients SET suppressed = 1, suppression_reason = ?, updated_at = ? WHERE email = ?').run(b.reason || classification, now, b.email);
+    }
+    return `bounces classified ${rows.length} · hard ${hard} · soft ${soft} · spam ${spam} · complaint ${complaint}`;
+  }
+
+  function hygieneScan() {
+    const duplicates = db.prepare("SELECT LOWER(email) e, COUNT(*) c FROM recipients GROUP BY LOWER(email) HAVING c > 1").all().length;
+    const role = db.prepare("SELECT COUNT(*) c FROM recipients WHERE LOWER(substr(email, 1, instr(email, '@') - 1)) IN ('postmaster','abuse','admin','support','info','sales','billing','webmaster','noreply','no-reply','mail','office','help','marketing','newsletter')").get()?.c || 0;
+    const invalid = db.prepare('SELECT COUNT(*) c FROM recipients WHERE valid_syntax = 0').get()?.c || 0;
+    return `duplicates ${duplicates} · role ${role} · invalid ${invalid}`;
+  }
+
+  async function runPresetTask(task) {
+    if (task.preset === 'audit') {
+      const r = runBrain(db);
+      return `RBC health ${r.snapshot.health}/100 · ${r.suggested.length} suggestion(s) · ${r.learned.length} lesson(s)`;
+    }
+    if (task.preset === 'verify_accounts') {
+      const res = await mailer.verifyAll({});
+      return `senders ${res.live}/${res.total || (res.results || []).length} live`;
+    }
+    if (task.preset === 'bounce_sweep') return bounceSweep();
+    if (task.preset === 'hygiene_scan') return hygieneScan();
+    if (task.preset === 'weekly_report') {
+      const s = auditSnapshot(db);
+      const text = formatDigest(s);
+      const sent = await sendTelegram(db, config, text);
+      if (!sent.ok) {
+        notify(db, { kind: 'suggestion', tone: 'warning', dedupe: 'sug:telegram', title: 'Weekly report could not reach Telegram', body: sent.error || 'Telegram is not configured.', action: { type: 'goto', tab: 'delivery' } });
+      }
+      return `report ${sent.ok ? 'sent' : 'queued locally'} · health ${s.health}/100`;
+    }
+    if (task.preset === 'dkim_check') {
+      const settings = publicSendSettings(db, config);
+      const smtp = publicSmtp(db);
+      const fromEmail = settings.spoofFromEmail || (settings.sendMode === 'smtp' ? smtp.fromEmail : '') || settings.engineSendAs || settings.directFromEmail;
+      const d = await deliverability.check({ settings: { ...settings, publicBaseUrl: config.publicBaseUrl }, fromEmail, smtp }, { refresh: true });
+      const dkim = d.checks?.dkim;
+      if (dkim && !['pass', 'off'].includes(dkim.status)) {
+        notify(db, { kind: 'suggestion', tone: dkim.status === 'fail' ? 'error' : 'warning', dedupe: 'sug:dkim-dns', title: `DKIM ${String(dkim.label || dkim.status).toLowerCase()}`, body: dkim.detail || 'The DKIM record does not resolve. Publish the TXT record shown in SETTINGS.', action: { type: 'open_dkim' } });
+        return `DKIM ${dkim.label || dkim.status} - ${dkim.detail || ''}`;
+      }
+      return `DKIM ${dkim?.label || 'ok'}`;
+    }
+    return '';
+  }
+
   let aiTaskRunning = false;
   async function runDueAiTasks() {
     if (aiTaskRunning) return;
     aiTaskRunning = true;
     try {
       const now = new Date().toISOString();
-      const due = db.prepare("SELECT * FROM ai_tasks WHERE status = 'pending' AND run_at <= ? ORDER BY run_at LIMIT 5").all(now);
+      const due = db.prepare("SELECT * FROM ai_tasks WHERE status = 'pending' AND enabled = 1 AND run_at <= ? ORDER BY run_at LIMIT 5").all(now);
       if (!due.length) return;
       const row = db.prepare('SELECT ai_endpoint, ai_key_encrypted, ai_model FROM send_settings WHERE id = 1').get() || {};
       const endpoint = row.ai_endpoint || '';
@@ -3557,8 +3794,12 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
       for (const task of due) {
         db.prepare("UPDATE ai_tasks SET status = 'running', updated_at = ? WHERE id = ?").run(now, task.id);
         try {
-          if (!endpoint || !aiKey) throw new Error('AI not configured — set endpoint + key in SETTINGS');
-          const sys = `You are the Rubicon Email Suite scheduler executor. Translate the operator's task into JSON actions and NOTHING else — no prose, no fences.
+          let lastResult = '';
+          if (task.preset) {
+            lastResult = await runPresetTask(task);
+          } else {
+            if (!endpoint || !aiKey) throw new Error('AI not configured — set endpoint + key in SETTINGS');
+            const sys = `You are the Rubicon Email Suite scheduler executor. Translate the operator's task into JSON actions and NOTHING else — no prose, no fences.
 
 Reply shape: {"actions":[{"type":"<action>","campaignId":<id>|"accountId":<id>|"at":"<iso>"|"to":"<email>"|"list":"<name>"|"enabled":true}], "note":"<one-line summary>"}
 
@@ -3566,44 +3807,46 @@ Allowed actions: queue_campaign(campaignId), schedule_campaign(campaignId+at ISO
 Rules: pick ids ONLY from the state below; if the task names a campaign/account by name or subject, resolve it to its id. Ambiguous or impossible task → {"actions":[],"note":"why it can't run"}. Maximum 5 actions. Never invent ids.
 
 STATE — campaigns: ${JSON.stringify(camps)} | accounts: ${JSON.stringify(accts)} | now: ${now}`;
-          const { content } = await aiChatRequest({
-            endpoint, aiKey, model: row.ai_model, timeoutMs: 90000,
-            messages: [{ role: 'system', content: sys }, { role: 'user', content: task.text }],
-          });
-          const raw = String(content || '');
-          const json = raw.match(/\{[\s\S]*\}/)?.[0];
-          if (!json) throw new Error(`executor reply was not JSON: ${raw.slice(0, 120)}`);
-          const plan = JSON.parse(json);
-          const results = [];
-          for (const a of (plan.actions || []).slice(0, 5)) {
-            if (a?.type === 'toggle_account') {
-              db.prepare('UPDATE smtp_accounts SET enabled = ?, updated_at = ? WHERE id = ?').run(a.enabled !== false ? 1 : 0, new Date().toISOString(), Number(a.accountId));
-              results.push('toggle_account: ok');
-              continue;
+            const { content } = await aiChatRequest({
+              endpoint, aiKey, model: row.ai_model, timeoutMs: 90000,
+              messages: [{ role: 'system', content: sys }, { role: 'user', content: task.text }],
+            });
+            const raw = String(content || '');
+            const json = raw.match(/\{[\s\S]*\}/)?.[0];
+            if (!json) throw new Error(`executor reply was not JSON: ${raw.slice(0, 120)}`);
+            const plan = JSON.parse(json);
+            const results = [];
+            for (const a of (plan.actions || []).slice(0, 5)) {
+              if (a?.type === 'toggle_account') {
+                db.prepare('UPDATE smtp_accounts SET enabled = ?, updated_at = ? WHERE id = ?').run(a.enabled !== false ? 1 : 0, new Date().toISOString(), Number(a.accountId));
+                results.push('toggle_account: ok');
+                continue;
+              }
+              const route = AI_TASK_ROUTES[a?.type];
+              if (!route) { results.push(`${a?.type}: skipped — unknown action`); continue; }
+              try {
+                const [method, path, body] = route(a);
+                await callSuite(method, path, body);
+                results.push(`${a.type}: ok`);
+              } catch (e) { results.push(`${a.type}: ${String(e.message || e).slice(0, 140)}`); }
             }
-            const route = AI_TASK_ROUTES[a?.type];
-            if (!route) { results.push(`${a?.type}: skipped — unknown action`); continue; }
-            try {
-              const [method, path, body] = route(a);
-              await callSuite(method, path, body);
-              results.push(`${a.type}: ok`);
-            } catch (e) { results.push(`${a.type}: ${String(e.message || e).slice(0, 140)}`); }
+            const note = String(plan.note || '').slice(0, 300);
+            lastResult = [note, ...results].filter(Boolean).join(' · ');
           }
-          const note = String(plan.note || '').slice(0, 300);
-          const lastResult = [note, ...results].filter(Boolean).join(' · ').slice(0, 900);
-          emit('ai_task', { taskId: task.id, text: task.text.slice(0, 120), result: lastResult });
-          if (task.repeat === 'daily' || task.repeat === 'weekly') {
-            const next = new Date(Date.parse(task.run_at) + (task.repeat === 'daily' ? 86400000 : 7 * 86400000));
-            db.prepare("UPDATE ai_tasks SET status = 'pending', run_at = ?, last_result = ?, updated_at = ? WHERE id = ?")
-              .run(next.toISOString(), lastResult, new Date().toISOString(), task.id);
+          lastResult = lastResult.slice(0, 900);
+          emit('ai_task', { taskId: task.id, text: (task.name || task.text).slice(0, 120), result: lastResult });
+          const next = task.cron ? nextCron(task.cron, new Date()) : nextRun(task, new Date());
+          if (next && (task.cron || task.repeat)) {
+            db.prepare("UPDATE ai_tasks SET status = 'pending', run_at = ?, last_result = ?, last_run_at = ?, run_count = run_count + 1, updated_at = ? WHERE id = ?")
+              .run(next, lastResult, now, new Date().toISOString(), task.id);
           } else {
-            db.prepare("UPDATE ai_tasks SET status = 'done', last_result = ?, updated_at = ? WHERE id = ?")
-              .run(lastResult, new Date().toISOString(), task.id);
+            db.prepare("UPDATE ai_tasks SET status = 'done', last_result = ?, last_run_at = ?, run_count = run_count + 1, updated_at = ? WHERE id = ?")
+              .run(lastResult, now, new Date().toISOString(), task.id);
           }
         } catch (e) {
-          db.prepare("UPDATE ai_tasks SET status = 'failed', last_result = ?, updated_at = ? WHERE id = ?")
-            .run(String(e.message || e).slice(0, 500), new Date().toISOString(), task.id);
-          emit('ai_task', { taskId: task.id, text: task.text.slice(0, 120), error: String(e.message || e).slice(0, 200) });
+          db.prepare("UPDATE ai_tasks SET status = 'failed', last_result = ?, last_run_at = ?, run_count = run_count + 1, updated_at = ? WHERE id = ?")
+            .run(String(e.message || e).slice(0, 500), now, new Date().toISOString(), task.id);
+          emit('ai_task', { taskId: task.id, text: (task.name || task.text).slice(0, 120), error: String(e.message || e).slice(0, 200) });
         }
       }
     } finally {
@@ -3612,6 +3855,13 @@ STATE — campaigns: ${JSON.stringify(camps)} | accounts: ${JSON.stringify(accts
   }
   const aiTaskTimer = setInterval(runDueAiTasks, 30000);
   aiTaskTimer.unref();
+
+  // First breath: one audit, then let the machine watch itself. Delayed so
+  // startup is never blocked by analysis.
+  const brainTimer = setTimeout(() => { try { runBrain(db); } catch { /* best effort */ } }, 2500);
+  brainTimer.unref?.();
+  const brainLoop = setInterval(() => { try { runBrain(db); } catch { /* best effort */ } }, 6 * 3600000);
+  brainLoop.unref?.();
 
   return app;
 }

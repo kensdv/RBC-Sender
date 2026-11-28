@@ -1,5 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react';
-import { Sparkles, LogOut, X, Users, Mail, Send, Server, ArrowRight, Filter, CheckCheck, Settings2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Sparkles, LogOut, X, Users, Mail, Send, Server, ArrowRight, Filter, CheckCheck, Settings2, CheckCircle2, AlertCircle, Bell, Volume2, VolumeX, Trash2, Play, Pause } from 'lucide-react';
 import { api } from './api.js';
 import {
   emptyDraft, emptySmtp, emptyAccount, emptySettings,
@@ -7,7 +7,7 @@ import {
   DAY_LABELS, fmtMin, PLACEHOLDER_GROUPS, NAV_ITEMS,
 } from './config.js';
 import { LETTER_TEMPLATES } from './builtinTemplates.js';
-import { escapeHtmlText, plainPreviewDoc, stripPageHtml } from './html.js';
+import { escapeHtmlText, plainPreviewDoc, stripPageHtml, fitPreviewDoc } from './html.js';
 import { RbcMascot, ChromosomeBackground, RbcLogo, NavIcon } from './components/Chrome.jsx';
 import Pager from './components/Pager.jsx';
 import VisualEditor from './components/VisualEditor.jsx';
@@ -42,7 +42,7 @@ function PreviewAttachments({ attachments }) {
       <div className="preview-attachments-head">ATTACHMENTS <span className="dim">({list.length})</span></div>
       {list.map((a, i) => (
         <div className="attach-row" key={a.path || i}>
-          <span className="attach-name">📎 {a.filename || 'attachment'}</span>
+          <span className="attach-name">?? {a.filename || 'attachment'}</span>
           <span className="dim">{Math.round((a.size || 0) / 1024)}KB</span>
         </div>
       ))}
@@ -130,9 +130,23 @@ export default function App() {
   const [spamCheckOpen, setSpamCheckOpen] = useState(false);
   const [spamScore, setSpamScore] = useState(null);
   const [spamIssues, setSpamIssues] = useState([]);
+  const [spamInbox, setSpamInbox] = useState(null);
   const [spamChecking, setSpamChecking] = useState(false);
   const [spamFix, setSpamFix] = useState(null);
   const [spamFixing, setSpamFixing] = useState(false);
+  // Rubicon AI notifications: one feed, one source, one soft chime.
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifUnread, setNotifUnread] = useState(0);
+  const [soundOn, setSoundOn] = useState(() => localStorage.getItem('rbc_sound') !== '0');
+  const [dkimGate, setDkimGate] = useState(false);
+  const [aiCore, setAiCore] = useState(null);
+  const [automationPresets, setAutomationPresets] = useState([]);
+  const [aiCron, setAiCron] = useState('');
+  const notifCursor = useRef(0);
+  const notifInit = useRef(false);
+  const soundRef = useRef(soundOn);
+  const audioRef = useRef(null);
   const [awPrompt, setAwPrompt] = useState('');
   const [awBusy, setAwBusy] = useState(false);
   const [awResult, setAwResult] = useState(null);
@@ -258,6 +272,31 @@ export default function App() {
       showNotice(err.message, 'err');
     });
   }, [token]);
+
+  useEffect(() => { soundRef.current = soundOn; }, [soundOn]);
+
+  // The bell polls its own feed; the audit and suggestions arrive without a refresh.
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    const tick = () => { if (alive && document.visibilityState !== 'hidden') loadNotifications(); };
+    tick();
+    const iv = setInterval(tick, 5000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { alive = false; clearInterval(iv); document.removeEventListener('visibilitychange', tick); };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) return;
+    loadAiCore();
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || tab !== 'campaign') return;
+    api(token, '/api/automation/presets')
+      .then((r) => setAutomationPresets(r.presets || []))
+      .catch(() => {});
+  }, [token, tab]);
 
   useEffect(() => {
     if (state?.telegram?.chatId && !tgChat) setTgChat(state.telegram.chatId);
@@ -404,6 +443,114 @@ export default function App() {
     setOpsLog((l) => [...l.slice(-199), { at: new Date(), msg, type }]);
   }
 
+  // A quiet two-note chime, generated in the browser. No asset, no loudness.
+  function playChime(tone = 'info') {
+    if (!soundRef.current) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioRef.current) audioRef.current = new Ctx();
+      const ctx = audioRef.current;
+      if (ctx.state === 'suspended') ctx.resume();
+      const notes = tone === 'error' ? [392, 294] : tone === 'success' ? [523.25, 783.99] : [659.25, 880];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = ctx.currentTime + i * 0.11;
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.055, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.26);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start + 0.3);
+      });
+    } catch { /* audio is a courtesy */ }
+  }
+
+  function toggleSound() {
+    setSoundOn((on) => {
+      const next = !on;
+      soundRef.current = next;
+      localStorage.setItem('rbc_sound', next ? '1' : '0');
+      if (next) setTimeout(() => playChime('info'), 30);
+      return next;
+    });
+  }
+
+  async function loadNotifications() {
+    if (!token) return;
+    try {
+      const after = notifInit.current ? notifCursor.current : 0;
+      const r = await api(token, `/api/notifications${after ? `?after=${after}` : ''}`);
+      if (!notifInit.current) {
+        notifInit.current = true;
+        notifCursor.current = r.cursor || 0;
+        setNotifications(r.notifications || []);
+        setNotifUnread(r.unread || 0);
+      } else if ((r.cursor || 0) > notifCursor.current) {
+        const fresh = (r.notifications || []).filter((n) => n.id > notifCursor.current);
+        notifCursor.current = r.cursor || notifCursor.current;
+        if (fresh.length) {
+          setNotifications((list) => [...list, ...fresh].slice(-120));
+          playChime(fresh[fresh.length - 1]?.tone || 'info');
+        }
+        setNotifUnread(r.unread || 0);
+      }
+      if (r.dkim?.needed && !sessionStorage.getItem('rbc_dkim_dismissed')) setDkimGate(true);
+    } catch { /* the bell must never break the panel */ }
+  }
+
+  async function markAllNotifications() {
+    try {
+      await api(token, '/api/notifications/read-all', { method: 'POST' });
+      setNotifications((list) => list.map((n) => ({ ...n, read: true })));
+      setNotifUnread(0);
+    } catch (err) { showNotice(err.message, 'err'); }
+  }
+
+  async function deleteNotification(id) {
+    try {
+      await api(token, `/api/notifications/${id}`, { method: 'DELETE' });
+      setNotifications((list) => list.filter((n) => n.id !== id));
+    } catch (err) { showNotice(err.message, 'err'); }
+  }
+
+  async function clearNotifications() {
+    try {
+      await api(token, '/api/notifications', { method: 'DELETE' });
+      setNotifications([]); setNotifUnread(0);
+      showNotice('Notification feed cleared.');
+    } catch (err) { showNotice(err.message, 'err'); }
+  }
+
+  async function runBrainNow() {
+    try {
+      const r = await api(token, '/api/ai/brain', { method: 'POST' });
+      await loadNotifications();
+      setAiCore((core) => core ? { ...core, memory: r.memory || core.memory, snapshot: r.snapshot || core.snapshot } : core);
+      showNotice(`Audit complete - RBC health ${r.snapshot?.health ?? '?'}/100. ${r.suggested?.length || 0} new suggestion(s).`);
+    } catch (err) { showNotice(`Audit failed: ${err.message}`, 'err'); }
+  }
+
+  async function loadAiCore() {
+    try {
+      const core = await api(token, '/api/ai/core');
+      setAiCore(core);
+    } catch { /* optional */ }
+  }
+
+  function runNotificationAction(action) {
+    if (!action) return;
+    if (action.type === 'goto' && action.tab) { setTab(action.tab); setNotifOpen(false); return; }
+    if (action.type === 'open_dkim') {
+      setNotifOpen(false); setDkimGate(false); sessionStorage.setItem('rbc_dkim_dismissed', '1'); setTab('delivery');
+      setTimeout(() => document.getElementById('dkim-setup')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+      return;
+    }
+    if (action.type === 'run_audit') { runBrainNow(); return; }
+  }
+
   // In-app dialog system — replaces window.confirm / window.prompt
   function uiConfirm(message, { title = 'CONFIRM', danger = false, confirmLabel = 'CONFIRM' } = {}) {
     return new Promise((resolve) => setDialog({ kind: 'confirm', title, message, danger, confirmLabel, value: '', resolve }));
@@ -418,7 +565,7 @@ export default function App() {
     setDialog(null);
   }
 
-  // ── Contact extraction — live-progress job ──
+  // -- Contact extraction - live-progress job --
   async function startExtract(acct) {
     try {
       const r = await api(token, `/api/smtp/accounts/${acct.id}/extract-contacts`, { method: 'POST', body: { phase: 'pull' } });
@@ -510,11 +657,11 @@ export default function App() {
             const s = await api(token, '/api/update/status');
             const fresh = s.log?.includes('[update] STARTED');
             if (fresh && s.log.includes('FAILED')) {
-              showNotice('Update failed — see the update log.', 'err');
+            showNotice('Update failed — see the update log.', 'err');
               setUpdateInfo(pending);
               setUpdateResult({ ok: false, log: s.log });
             } else if (fresh && s.log.includes('[update] OK')) {
-              showNotice('Update applied — reloading…');
+            showNotice('Update applied — reloading…');
               setTimeout(() => location.reload(), 3000);
             } else {
               showNotice('Update still running — refresh in a minute to see the new build.');
@@ -732,7 +879,7 @@ export default function App() {
       if (r.model && r.model !== chatModel) setChatModel(r.model);
     } catch (err) {
       const message = err.message || 'chat failed';
-      setChatMsgs([...msgs, { role: 'assistant', content: `⚠ ${message}` }]);
+      setChatMsgs([...msgs, { role: 'assistant', content: `? ${message}` }]);
       showNotice(`AI: ${message}`, 'err');
     } finally {
       setChatBusy(false);
@@ -976,7 +1123,7 @@ export default function App() {
     });
   }
 
-  // ── totals across all campaigns ──
+  // -- totals across all campaigns --
   const totals = (state?.campaigns || []).reduce(
     (acc, c) => ({ sent: acc.sent + c.sent, failed: acc.failed + c.failed, queued: acc.queued + c.queued }),
     { sent: 0, failed: 0, queued: 0 }
@@ -1033,7 +1180,7 @@ export default function App() {
     }
   })();
 
-  // ── LOGIN ──
+  // -- LOGIN --
   if (!token) {
     return (
       <>
@@ -1051,7 +1198,7 @@ export default function App() {
             <button className="btn-primary" type="submit">Open workspace</button>
           </form>
           {notice && <p className="login-err">ERROR {notice}</p>}
-          <p className="login-made">made with ❤️ @fuckmonad</p>
+          <p className="login-made">made with ?? @fuckmonad</p>
         </div>
       </div>
       </>
@@ -1141,7 +1288,7 @@ export default function App() {
         <div className="contact-editor-head">
           <span>{r ? 'Edit contact' : 'New contact'}</span>
           {r && <span className={`contact-status ${tone}`}>{label}</span>}
-          <button type="button" className="contact-editor-close" onClick={closeRecipEditor} aria-label="Close editor">✕</button>
+          <button type="button" className="contact-editor-close" onClick={closeRecipEditor} aria-label="Close editor">?</button>
         </div>
         <div className="contact-edit-grid">
           <label className="field-label">Email
@@ -1226,7 +1373,7 @@ export default function App() {
         ))}
       </div>
 
-      {/* ── SIDEBAR ── */}
+      {/* -- SIDEBAR -- */}
       <aside className="sidebar">
         <div className="sidebar-brand">
           <RbcLogo size={46} />
@@ -1267,7 +1414,7 @@ export default function App() {
         {updateInfo && !updating && (
           <div className="upd-side">
             <button className="nav-item upd-nav" aria-label="Update available — open details" onClick={() => setUpdateOpen((o) => !o)}>
-              <span className="nav-icon" aria-hidden="true">⇧</span>
+              <span className="nav-icon" aria-hidden="true">?</span>
               <span>UPDATE</span>
             </button>
             {updateOpen && (
@@ -1318,7 +1465,7 @@ export default function App() {
         </div>
       </aside>
 
-      {/* ── MAIN ── */}
+      {/* -- MAIN -- */}
       <div className="main-wrap" role="main">
 
         {/* top bar */}
@@ -1327,7 +1474,7 @@ export default function App() {
             <NavIcon name={NAV_ITEMS.find((n) => n.id === tab)?.icon} size={13} />&nbsp;
             {NAV_ITEMS.find((n) => n.id === tab)?.label}
           </span>
-          {busy && <span className="busy-dot" role="status" aria-label="Working">●</span>}
+          {busy && <span className="busy-dot" role="status" aria-label="Working">?</span>}
           {primaryAction && (
             <button className="topbar-cta" onClick={() => {
               if (primaryAction.to !== tab) setTab(primaryAction.to);
@@ -1342,11 +1489,65 @@ export default function App() {
               <span>{primaryAction.label}</span>
             </button>
           )}
-          <button className="topbar-ai" title="Rubicon AI" aria-label="Open Rubicon AI assistant"
-            onClick={() => setChatOpen((open) => !open)}>
-            <Sparkles size={14} /> Rubicon AI
+          <button
+            className={`topbar-ai notif-bell${notifUnread ? ' has-unread' : ''}`}
+            title="Notifications from Rubicon AI"
+            aria-label="Open notifications from Rubicon AI"
+            onClick={() => {
+              setNotifOpen((open) => !open);
+              if (!notifOpen && notifUnread) markAllNotifications();
+            }}
+          >
+            <Bell size={15} />
+            <span className="notif-bell-label">Rubicon AI</span>
+            {notifUnread > 0 && <span className="notif-count">{notifUnread > 99 ? '99+' : notifUnread}</span>}
           </button>
         </div>
+
+        {notifOpen && (
+          <div className="notif-panel" role="dialog" aria-label="Notifications from Rubicon AI">
+            <div className="notif-head">
+              <span className="notif-brand"><Bell size={14} /> Notifications from Rubicon AI</span>
+              <div className="notif-head-actions">
+                <button type="button" className="notif-icon-btn" title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'} onClick={toggleSound}>
+                  {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                </button>
+                <button type="button" className="notif-icon-btn" title="Mark all read" aria-label="Mark all read" onClick={markAllNotifications}><CheckCheck size={14} /></button>
+                <button type="button" className="notif-icon-btn" title="Clear all" aria-label="Clear all notifications" onClick={clearNotifications}><Trash2 size={14} /></button>
+                <button type="button" className="notif-icon-btn" title="Close" aria-label="Close notifications" onClick={() => setNotifOpen(false)}><X size={14} /></button>
+              </div>
+            </div>
+            <div className="notif-sub">Only Rubicon AI writes here · {notifications.length} event(s) · sound {soundOn ? 'on' : 'off'}</div>
+            <div className="notif-list">
+              {!notifications.length && (
+                <div className="notif-empty">
+                  <strong>No notifications yet</strong>
+                  <span>The first audit lands here. Sends, opens, clicks, bounces, dead SMTP and imports all report to this feed.</span>
+                </div>
+              )}
+              {[...notifications].sort((a, b) => b.id - a.id).map((n) => (
+                <div key={n.id} className={`notif-item notif-${n.tone || 'info'}`}>
+                  <div className="notif-item-head">
+                    <span className={`notif-dot ${n.tone || 'info'}`} />
+                    <strong>{n.title}</strong>
+                    <span className="notif-time">{new Date(n.createdAt).toLocaleTimeString('en-GB', { hour12: false })}</span>
+                    <button type="button" className="notif-x" title="Dismiss" aria-label="Dismiss notification" onClick={() => deleteNotification(n.id)}><X size={11} /></button>
+                  </div>
+                  {n.body ? <pre className="notif-body">{n.body}</pre> : null}
+                  {n.action && (
+                    <button type="button" className="btn-xs notif-action" onClick={() => runNotificationAction(n.action)}>
+                      {n.action.type === 'open_dkim' ? 'SET UP DKIM' : n.action.type === 'run_audit' ? 'RUN AUDIT' : `OPEN ${String(n.action.tab || '').toUpperCase()}`}
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="notif-foot">
+              <button type="button" className="btn-sm" onClick={() => { setChatOpen(true); setNotifOpen(false); }}><Sparkles size={12} /> Ask Rubicon AI</button>
+              <button type="button" className="btn-xs" onClick={runBrainNow}>RUN AUDIT</button>
+            </div>
+          </div>
+        )}
 
         <div className="content">
           {!state ? (
@@ -1354,7 +1555,7 @@ export default function App() {
           ) : (
             <>
 
-              {/* ══ LETTER / COMPOSE ══ */}
+              {/* -- LETTER / COMPOSE -- */}
               {tab === 'compose' && (
                 <div className="compose-layout">
                   <div className="pane">
@@ -1482,7 +1683,7 @@ export default function App() {
                         {aiResponse && (
                           <div className="ai-response-area">
                             <div className="ai-response-head">
-                              <span>RESULT <span className="dim" style={{ fontSize: 10 }}>→ {aiTarget}</span></span>
+                              <span>RESULT <span className="dim" style={{ fontSize: 10 }}>? {aiTarget}</span></span>
                               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                                 {aiTarget === 'attachment' && aiAttachment ? (
                                   <button className="btn-sm" onClick={async () => {
@@ -1499,7 +1700,7 @@ export default function App() {
                                     const field = aiTarget === 'subject' ? 'subject' : aiTarget === 'preheader' ? 'preheader' : 'html';
                                     updateDraft(field, aiResponse);
                                     showNotice(`Applied to ${field === 'html' ? 'HTML body' : field}.`);
-                                  }}>APPLY → {aiTarget.toUpperCase()}</button>
+                                  }}>APPLY ? {aiTarget.toUpperCase()}</button>
                                 )}
                                 <select className="w-select" style={{ width: 'auto', padding: '2px 6px', fontSize: 10 }} value="" onChange={(e) => {
                                   if (!e.target.value) return;
@@ -1534,6 +1735,7 @@ export default function App() {
                             setSpamChecking(true);
                             setSpamScore(null);
                             setSpamIssues([]);
+                            setSpamInbox(null);
                             setSpamFix(null);
                             try {
                               const res = await api(token, '/api/spam-check', {
@@ -1542,6 +1744,7 @@ export default function App() {
                               });
                               setSpamScore(res.score);
                               setSpamIssues(res.issues || []);
+                              setSpamInbox(res.inbox || null);
                             } catch (err) {
                               setSpamScore(0);
                               setSpamIssues([{ type: 'error', severity: 'high', desc: err.message || 'Check failed' }]);
@@ -1562,6 +1765,23 @@ export default function App() {
                                 {spamScore >= 80 ? 'GOOD' : spamScore >= 50 ? 'WARN' : 'POOR'}
                               </span>
                             </div>
+                            {spamInbox && (
+                              <div className="inbox-gate">
+                                <div className="inbox-gate-head">
+                                  <span className={`inbox-grade ${spamInbox.score >= 90 ? 'ok' : spamInbox.score >= 75 ? 'good' : spamInbox.score >= 60 ? 'warn' : 'bad'}`}>{spamInbox.grade}</span>
+                                  <strong>{spamInbox.score}/100 inbox readiness</strong>
+                                </div>
+                                {!!spamInbox.blockers?.length && <div className="inbox-blockers">{spamInbox.blockers.map((b, i) => <div key={i}>- {b}</div>)}</div>}
+                                {!!spamInbox.warnings?.length && <div className="inbox-warnings">{spamInbox.warnings.map((w, i) => <div key={i}>- {w}</div>)}</div>}
+                                <div className="inbox-checks">
+                                  {spamInbox.checks?.map((c) => (
+                                    <div key={c.id} className={`inbox-check ${c.ok ? 'ok' : 'bad'}`} title={c.fix || ''}>
+                                      <span>{c.ok ? 'OK' : 'X'}</span> {c.label} <span className="dim">{c.detail}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             {spamIssues.length > 0 && (
                               <div className="spam-issues-list">
                                 {spamIssues.map((issue, i) => (
@@ -1609,12 +1829,12 @@ export default function App() {
                             {spamFix && (
                               <div className="ai-response-area">
                                 <div className="ai-response-head">
-                                  <span>AI FIX <span className="dim" style={{ fontSize: 10 }}>→ {spamFix.target}</span></span>
+                                  <span>AI FIX <span className="dim" style={{ fontSize: 10 }}>? {spamFix.target}</span></span>
                                   <button className="btn-sm" onClick={() => {
                                     const field = spamFix.target === 'subject' ? 'subject' : spamFix.target === 'preheader' ? 'preheader' : spamFix.target === 'text' ? 'text' : 'html';
                                     updateDraft(field, spamFix.text);
                                     showNotice('Applied — re-run the check to verify.');
-                                  }}>APPLY → {spamFix.target.toUpperCase()}</button>
+                                  }}>APPLY ? {spamFix.target.toUpperCase()}</button>
                                 </div>
                                 <pre className="ai-response-text">{spamFix.text}</pre>
                               </div>
@@ -1752,7 +1972,7 @@ export default function App() {
                               if (r.subject && !draft.subject) updateDraft('subject', r.subject);
                               if (r.preheader && !draft.preheader) updateDraft('preheader', r.preheader);
                               showNotice(`AI picked "${r.name}" — ${r.why || 'best fit for this audience'}`);
-                            })}>✦ BEST LETTER FOR AUDIENCE</button>
+                            })}>? BEST LETTER FOR AUDIENCE</button>
                           </div>
                         </div>
                       );
@@ -1785,14 +2005,14 @@ export default function App() {
                         const idx = e.target.value === 'random' ? Math.floor(Math.random() * all.length) : Number(e.target.value);
                         const t = all[idx];
                         if (!t || !t.html) { e.target.value = ''; return; }
-                        setDraft({ ...draft, name: draft.name || t.label.replace(/^✉\s*/, ''), subject: t.subject || draft.subject, html: stripPageHtml(t.html), text: t.text || draft.text });
+                        setDraft({ ...draft, name: draft.name || t.label.replace(/^?\s*/, ''), subject: t.subject || draft.subject, html: stripPageHtml(t.html), text: t.text || draft.text });
                         setBodyMode('paste');
                         e.target.value = '';
                       }}>
                         <option value="">— select a template to load —</option>
                         <option value="random">⚄ RANDOM — pick one for me</option>
                         {LETTER_TEMPLATES.map((t, i) => <option key={i} value={i} disabled={!t.html}>{t.label}</option>)}
-                        {extraTemplates.length > 0 && <option disabled>── {extraTemplates.length} letter imports ──</option>}
+                        {extraTemplates.length > 0 && <option disabled>-- {extraTemplates.length} letter imports --</option>}
                         {extraTemplates.map((t, i) => <option key={`x${i}`} value={LETTER_TEMPLATES.length + i}>{t.label}</option>)}
                       </select>
                     </div>
@@ -1812,7 +2032,7 @@ export default function App() {
                     {(bodyMode === 'paste' || bodyMode === 'blocks') && (
                     <div className="tb-wrap">
                       <button type="button" className={`tb-toggle ${toolbarOpen ? 'tb-toggle-on' : ''}`} onClick={() => setToolbarOpen(!toolbarOpen)} aria-expanded={toolbarOpen}>
-                        ✎ FORMAT {toolbarOpen ? '▾' : '▸'}
+                        ? FORMAT {toolbarOpen ? '?' : '?'}
                       </button>
                       {toolbarOpen && (
                     <div className="editor-toolbar" onMouseDown={(e) => e.preventDefault()}>
@@ -1837,9 +2057,9 @@ export default function App() {
                       <button type="button" className="tb-btn" title="Numbered list" onClick={() => execEdit('insertOrderedList')}>1. LIST</button>
                       <button type="button" className="tb-btn" title="Clear formatting" onClick={() => execEdit('removeFormat')}>CLEAR</button>
                       <span className="tb-sep" />
-                      <button type="button" className="tb-btn" title="Align left" onClick={() => execEdit('justifyLeft')}>⇤</button>
-                      <button type="button" className="tb-btn" title="Align center" onClick={() => execEdit('justifyCenter')}>≡</button>
-                      <button type="button" className="tb-btn" title="Align right" onClick={() => execEdit('justifyRight')}>⇥</button>
+                      <button type="button" className="tb-btn" title="Align left" onClick={() => execEdit('justifyLeft')}>?</button>
+                      <button type="button" className="tb-btn" title="Align center" onClick={() => execEdit('justifyCenter')}>=</button>
+                      <button type="button" className="tb-btn" title="Align right" onClick={() => execEdit('justifyRight')}>?</button>
                       <span className="tb-sep" />
                       <select className="tb-select" title="Block style" defaultValue="" onChange={(e) => { if (e.target.value) execEdit('formatBlock', e.target.value); e.target.value = ''; }}>
                         <option value="">BLOCK</option>
@@ -1945,11 +2165,11 @@ export default function App() {
                         <div className="preview-subject">Subject: {preview.subject}</div>
                         {preview.html ? (
                           <div className={`preview-device-wrap ${previewDevice}`}>
-                            <iframe title="Preview" sandbox="" srcDoc={preview.html} className="preview-frame" />
+                            <iframe title="Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(preview.html)} className="preview-frame" />
                           </div>
                         ) : (
                           <div className={`preview-device-wrap ${previewDevice}`}>
-                            <iframe title="Preview" sandbox="" srcDoc={plainPreviewDoc(preview.text)} className="preview-frame" />
+                            <iframe title="Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(plainPreviewDoc(preview.text))} className="preview-frame" />
                           </div>
                         )}
                       </>
@@ -1978,7 +2198,7 @@ export default function App() {
                             <div key={a.path} className="attach-row">
                               <span className="attach-name">{a.filename}</span>
                               <span className="dim">{Math.round((a.size || 0) / 1024)}KB</span>
-                              <button type="button" className="btn-xs btn-danger" onClick={() => updateDraft('attachments', draft.attachments.filter((_, j) => j !== i))}>✕</button>
+                              <button type="button" className="btn-xs btn-danger" onClick={() => updateDraft('attachments', draft.attachments.filter((_, j) => j !== i))}>?</button>
                             </div>
                           ))}
                         </div>
@@ -1989,13 +2209,13 @@ export default function App() {
                 </div>
               )}
 
-              {/* ══ AI WRITER ══ */}
+              {/* -- AI WRITER -- */}
               {tab === 'aiwriter' && (
                 <div className="aw-layout">
                   <div className="aw-left">
                   <div className="mode-toggle aw-mode-toggle">
-                    <button type="button" className={awMode === 'letter' ? 'mode-btn active' : 'mode-btn'} onClick={() => setAwMode('letter')}>✉ LETTER MODE</button>
-                    <button type="button" className={awMode === 'attachment' ? 'mode-btn active' : 'mode-btn'} onClick={() => setAwMode('attachment')}>📎 ATTACHMENT MODE</button>
+                    <button type="button" className={awMode === 'letter' ? 'mode-btn active' : 'mode-btn'} onClick={() => setAwMode('letter')}>? LETTER MODE</button>
+                    <button type="button" className={awMode === 'attachment' ? 'mode-btn active' : 'mode-btn'} onClick={() => setAwMode('attachment')}>?? ATTACHMENT MODE</button>
                   </div>
                   {awMode === 'letter' && (
                   <div className="pane">
@@ -2070,7 +2290,7 @@ export default function App() {
                           setAwResult({ text: lines.join('\n'), target: 'subject', subject: draft.subject });
                         } catch (err) { setAwResult({ text: `Error: ${err.message}`, target: 'none' }); showNotice(`AI: ${err.message}`, 'err'); }
                         finally { setAwBusy(false); }
-                      }}>✦ 6 SUBJECT LINES</button>
+                      }}>? 6 SUBJECT LINES</button>
                     </div>
                     {awResult && (
                       <div className="ai-response-area">
@@ -2080,7 +2300,7 @@ export default function App() {
                             {['subject', 'preheader', 'html', 'text'].map((f) => (
                               <button key={f} className={`btn-xs ${awResult.target === f || (awResult.target === 'body' && f === 'html') ? 'btn-solid' : ''}`}
                                 onClick={() => { updateDraft(f, awResult.text); showNotice(`Applied to ${f === 'html' ? 'body' : f}.`); }}>
-                                → {f === 'html' ? 'BODY' : f.toUpperCase()}
+                                ? {f === 'html' ? 'BODY' : f.toUpperCase()}
                               </button>
                             ))}
                             <button className="btn-xs" onClick={() => { navigator.clipboard.writeText(awResult.text); showNotice('Copied.'); }}>COPY</button>
@@ -2181,11 +2401,11 @@ export default function App() {
                           </div>
                         ) : /<\w+[^>]*>/.test(awResult.text) ? (
                           <div className="preview-device-wrap desktop">
-                            <iframe title="AI Preview" sandbox="" srcDoc={awResult.text} className="preview-frame" />
+                            <iframe title="AI Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(awResult.text)} className="preview-frame" />
                           </div>
                         ) : (
                           <div className="preview-device-wrap desktop">
-                            <iframe title="AI Preview" sandbox="" srcDoc={plainPreviewDoc(awResult.text)} className="preview-frame" />
+                            <iframe title="AI Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(plainPreviewDoc(awResult.text))} className="preview-frame" />
                           </div>
                         )
                       ) : draft.html ? (
@@ -2203,18 +2423,18 @@ export default function App() {
                       <>
                         {draft.html ? (
                           <div className="preview-device-wrap desktop">
-                            <iframe title="Draft Preview" sandbox="" srcDoc={draft.html} className="preview-frame" />
+                            <iframe title="Draft Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(draft.html)} className="preview-frame" />
                           </div>
                         ) : draft.text ? (
                           <div className="preview-device-wrap desktop">
-                            <iframe title="Draft Preview" sandbox="" srcDoc={plainPreviewDoc(draft.text)} className="preview-frame" />
+                            <iframe title="Draft Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(plainPreviewDoc(draft.text))} className="preview-frame" />
                           </div>
                         ) : (
-                          <div className="preview-empty">WRITE — PREVIEW RENDERS HERE</div>
+                        <div className="preview-empty">WRITE — PREVIEW RENDERS HERE</div>
                         )}
                         {awAttachment ? (
                           <div className="aw-file-card">
-                            <div className="aw-file-icon">📎</div>
+                            <div className="aw-file-icon">??</div>
                             <div className="aw-file-name">{awAttachment.filename || 'document'}</div>
                             <div className="dim">{awAttachment.contentType || 'file'} · {Math.round(((awAttachment.data || '').length * 3) / 4096)}KB</div>
                           </div>
@@ -2228,7 +2448,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* ══ MAIL LIST / RECIPIENTS ══ */}
+              {/* -- MAIL LIST / RECIPIENTS -- */}
               {tab === 'recipients' && (
                 <div className="two-col">
                   <div className="pane">
@@ -2345,7 +2565,7 @@ export default function App() {
                       <div className="ops-lines">
                         {(() => {
                           const feed = [
-                            ...opsLog.map((l, i) => ({ t: l.at.getTime(), txt: `${l.type === 'err' ? '✗' : '✓'} ${l.msg}`, err: l.type === 'err', k: `n${i}` })),
+                            ...opsLog.map((l, i) => ({ t: l.at.getTime(), txt: `${l.type === 'err' ? '?' : '?'} ${l.msg}`, err: l.type === 'err', k: `n${i}` })),
                             ...(state.events || []).filter(isRecipientEvent).map((e, i) => ({ t: e.ts || 0, txt: eventLine(e), err: false, k: `e${i}` })),
                           ].sort((a, b) => a.t - b.t).slice(-40);
                           if (!feed.length) return <div className="ops-line dim">No actions yet — VERIFY DNS, SORT, PULL or IMPORT logs here live.</div>;
@@ -2443,7 +2663,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* ══ EMAIL SORTER ══ */}
+              {/* -- EMAIL SORTER -- */}
               {tab === 'sorter' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div className="pane">
@@ -2491,7 +2711,7 @@ export default function App() {
                               const csv = ['provider,email'].concat(Object.entries(sorterResult.buckets || {}).flatMap(([p, list]) => list.map((e) => `${p},${e}`))).join('\n');
                               const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'sorted-list.csv'; a.click();
                               showNotice('Downloaded sorted-list.csv');
-                            }}>CSV ↓</button>
+                            }}>CSV ?</button>
                             <button className="btn-xs" onClick={() => { navigator.clipboard.writeText((sorterResult.clean || []).join('\n')); showNotice(`Copied ${(sorterResult.clean || []).length} clean emails.`); }}>COPY CLEAN</button>
                             <button className="btn-xs btn-solid" onClick={async () => {
                               const clean = sorterResult.clean || [];
@@ -2503,7 +2723,7 @@ export default function App() {
                                 showNotice(`Imported ${res.imported ?? clean.length} to "${res.list}".`, 'ok');
                                 refresh();
                               } catch (err) { showNotice(`Import failed: ${err.message}`, 'err'); }
-                            }}>IMPORT CLEAN → CONTACTS</button>
+                            }}>IMPORT CLEAN ? CONTACTS</button>
                           </div>
                         </div>
                         {(sorterResult.providers || []).map((p) => (
@@ -2525,7 +2745,7 @@ export default function App() {
                                 <button className="btn-xs" onClick={() => { navigator.clipboard.writeText(list.join('\n')); showNotice(`Copied ${list.length} ${provider} emails.`); }}>COPY</button>
                               </div>
                               {(sorterResult.providers || []).find((p) => p.name === provider)?.mx && (
-                                <div className="sorter-mx dim">MX → {(sorterResult.providers || []).find((p) => p.name === provider).mx}</div>
+                                <div className="sorter-mx dim">MX ? {(sorterResult.providers || []).find((p) => p.name === provider).mx}</div>
                               )}
                               <pre className="sorter-bucket-list">{list.slice(0, 30).join('\n')}{list.length > 30 ? `\n… +${list.length - 30} more` : ''}</pre>
                             </div>
@@ -2593,7 +2813,7 @@ export default function App() {
                 </div>
               )}
 
-              {/* ══ SMTP ══ */}
+              {/* -- SMTP -- */}
               {tab === 'smtp' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div className="smtp-jump" aria-label="SMTP sections">
@@ -2608,7 +2828,7 @@ export default function App() {
                       onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>{label}</button>
                   ))}
                 </div>
-                {/* ══ SECTION: SENDING ACCOUNTS ══ */}
+                {/* -- SECTION: SENDING ACCOUNTS -- */}
                 <div className="email-section" id="smtp-accounts">01 · SENDING ACCOUNTS — who sends</div>
 
                 {/* SMTP ACCOUNT POOL */}
@@ -2677,7 +2897,7 @@ export default function App() {
                         <div style={{marginTop:8,maxHeight:160,overflowY:'auto',fontSize:11}}>
                           {smtpImportResults.map((r, i) => (
                             <div key={i} className={r.ok ? 'dim-txt' : 'red-txt'}>{r.ok
-                              ? `${r.updated ? '↻ updated' : '✓'} #${r.id} ${r.email}`
+                              ? `${r.updated ? '? updated' : '?'} #${r.id} ${r.email}`
                               : `✗ ${r.error}${r.line ? ' — ' + r.line : ''}`}</div>
                           ))}
                         </div>
@@ -2716,7 +2936,7 @@ export default function App() {
                         <div style={{marginTop:8,maxHeight:140,overflowY:'auto',fontSize:11}}>
                           {msRtResults.map((r, i) => (
                             <div key={i} className={r.ok ? 'dim-txt' : 'red-txt'}>{r.ok
-                              ? (r.note ? <span style={{ color: 'var(--yellow)' }}>⬆ {r.note}</span> : `✓ #${r.id} ${r.email} (${r.name})`)
+                              ? (r.note ? <span style={{ color: 'var(--yellow)' }}>? {r.note}</span> : `? #${r.id} ${r.email} (${r.name})`)
                               : `✗ ${r.error}${r.email ? ' — ' + r.email : ''}${r.line ? ' — ' + r.line : ''}`}</div>
                           ))}
                         </div>
@@ -2800,7 +3020,7 @@ export default function App() {
                             </td>
                             <td className="dim">{a.username || '—'}</td>
                             <td className="dim">{a.fromEmail || a.username || '—'}</td>
-                            <td className="dim" style={{whiteSpace:'nowrap'}}>{a.dailyQuota ? `${a.sentToday}/${a.dailyQuota}` : '∞'}{a.sentToday > 0 ? <button className="btn-xs" style={{marginLeft:6}} title="Reset daily counter" aria-label="Reset daily quota counter" onClick={() => run(async () => { await api(token, `/api/smtp/accounts/${a.id}/reset-quota`, { method: 'POST' }); await refresh(); })}>↺</button> : null}</td>
+                            <td className="dim" style={{whiteSpace:'nowrap'}}>{a.dailyQuota ? `${a.sentToday}/${a.dailyQuota}` : '8'}{a.sentToday > 0 ? <button className="btn-xs" style={{marginLeft:6}} title="Reset daily counter" aria-label="Reset daily quota counter" onClick={() => run(async () => { await api(token, `/api/smtp/accounts/${a.id}/reset-quota`, { method: 'POST' }); await refresh(); })}>?</button> : null}</td>
                             <td>
                               <span className={`badge ${needsMsReauth(a) ? 'badge-fail' : a.enabled ? 'badge-ok' : 'badge-def'}`} title={needsMsReauth(a) ? 'Refresh token revoked — re-import a fresh token for this mailbox' : undefined}>{needsMsReauth(a) ? 'REAUTH' : a.cooldownUntil && a.cooldownUntil > new Date().toISOString() ? 'COOLDOWN' : a.enabled ? 'ACTIVE' : 'OFF'}</span>{a.fails ? <span className="dim"> ({a.fails}f)</span> : null}
                               {a.lastError ? <div className="red-txt" style={{fontSize:11}} title={a.lastError}>{a.lastError.slice(0, 70)}</div>
@@ -2867,7 +3087,7 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* ══ SECTION: OUTGOING CONNECTION ══ */}
+                {/* -- SECTION: OUTGOING CONNECTION -- */}
                 <div className="email-section" id="smtp-connection">02 · OUTGOING CONNECTION — single mailbox fallback</div>
 
 <div className="pane narrow-pane">
@@ -2919,13 +3139,13 @@ export default function App() {
                   </div>
                 </div>
 
-                                {/* ══ SECTION: SENDING RULES ══ */}
+                                {/* -- SECTION: SENDING RULES -- */}
                 <div className="email-section" id="smtp-rules">03 · SENDING RULES — when and how fast</div>
 
                 {/* SENDING HOURS */}
                 <div className="pane">
                   <div className="pane-head"><span>SENDING HOURS</span></div>
-                  <p className="dim-txt">The queue only sends inside this window, in the timezone set under SETTINGS → TIMEZONE. Empty days = every day.</p>
+                  <p className="dim-txt">The queue only sends inside this window, in the timezone set under SETTINGS ? TIMEZONE. Empty days = every day.</p>
                   <label className="check-row" style={{marginBottom:12}}>
                     <input type="checkbox" checked={settings.scheduleEnabled !== false} onChange={(e) => setSettings({ ...settings, scheduleEnabled: e.target.checked })} />
                     <span>Enforce window — <strong>{settings.scheduleEnabled !== false ? 'ON' : 'OFF (sends 24/7)'}</strong></span>
@@ -2990,7 +3210,7 @@ export default function App() {
                     }} />
                 </div>
 
-                {/* ══ SECTION: INBOX ══ */}
+                {/* -- SECTION: INBOX -- */}
                 <div className="email-section" id="smtp-inbox">04 · INBOX — reading replies</div>
 
                 {/* INBOX READING */}
@@ -3004,7 +3224,7 @@ export default function App() {
                   </ul>
                   <p className="dim-txt">Reply/bounce ingestion is not wired into the queue yet — replies currently go to the Reply-To address.</p>
                 </div>
-                {/* ══ SECTION: REFERENCE ══ */}
+                {/* -- SECTION: REFERENCE -- */}
                 <div className="email-section" id="smtp-reference">05 · REFERENCE — guides</div>
 
 {/* QUICK GUIDES */}
@@ -3024,7 +3244,7 @@ export default function App() {
                 {/* POSTFIX RELAY GUIDE */}
                 <div className="pane">
                   <div className="pane-head"><span>SELF-HOSTED RELAY — POSTFIX ON LINUX</span></div>
-                  <p className="dim-txt">Run postfix on a linux box and point Send Mode → RELAY at it. Below is the dnf (RHEL/Fedora/Rocky/Alma) setup. Replace <code>YOUR.SENDER.IP</code> with the IP this sender connects from.</p>
+                  <p className="dim-txt">Run postfix on a linux box and point Send Mode ? RELAY at it. Below is the dnf (RHEL/Fedora/Rocky/Alma) setup. Replace <code>YOUR.SENDER.IP</code> with the IP this sender connects from.</p>
                   <details style={{ border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, padding: '10px 14px', background: 'rgba(255,255,255,.03)', marginBottom: 8 }}>
                     <summary style={{ cursor: 'pointer', fontWeight: 600 }}>1 · Install &amp; basic config</summary>
                     <pre className="dim-txt" style={{ whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.6, margin: '8px 0' }}>{`sudo dnf install -y postfix
@@ -3087,7 +3307,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <tr>
                             <td><strong>Yahoo</strong></td><td>smtp.mail.yahoo.com</td><td>465</td><td>SSL</td>
                             <td>your@yahoo.com</td>
-                            <td>App password (Account → Security → App passwords)</td>
+                            <td>App password (Account ? Security ? App passwords)</td>
                           </tr>
                           <tr>
                             <td><strong>iCloud</strong></td><td>smtp.mail.me.com</td><td>587</td><td>STARTTLS</td>
@@ -3121,7 +3341,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <tr>
                             <td><strong>Brevo</strong></td><td>smtp-relay.brevo.com</td><td>587</td><td>STARTTLS</td>
                             <td>your@brevo.com</td>
-                            <td>SMTP key (Settings → SMTP & API → SMTP tab)</td>
+                            <td>SMTP key (Settings ? SMTP & API ? SMTP tab)</td>
                           </tr>
                           <tr>
                             <td><strong>AWS SES</strong></td><td>email-smtp.us-east-1.amazonaws.com</td><td>587</td><td>STARTTLS</td>
@@ -3140,11 +3360,11 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="guide-section">
                       <div className="guide-title">GMAIL APP PASSWORD — STEP BY STEP</div>
                       <ol className="guide-steps">
-                        <li>Go to <strong>myaccount.google.com</strong> → Security</li>
+                        <li>Go to <strong>myaccount.google.com</strong> ? Security</li>
                         <li>Enable <strong>2-Step Verification</strong> (required)</li>
                         <li>Go to <strong>App passwords</strong> (search "app passwords")</li>
-                        <li>Select <strong>Mail</strong> → <strong>Other</strong> → name it "Rubicon Email Suite"</li>
-                        <li>Copy the 16-character password → paste into <strong>Password</strong> field above</li>
+                        <li>Select <strong>Mail</strong> ? <strong>Other</strong> ? name it "Rubicon Email Suite"</li>
+                        <li>Copy the 16-character password ? paste into <strong>Password</strong> field above</li>
                         <li>Set Host: <code>smtp.gmail.com</code>, Port: <code>587</code>, Secure: <strong>OFF</strong> (STARTTLS)</li>
                       </ol>
                     </div>
@@ -3160,7 +3380,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ SETTINGS / DELIVERY ══ */}
+              {/* -- SETTINGS / DELIVERY -- */}
               {tab === 'delivery' && (
                 <div className="pane settings-pane">
                   <div className="pane-head"><span>SENDER SETTINGS</span></div>
@@ -3194,7 +3414,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                   {/* Direct / SOCKS5 / API (from + rate live here) */}
                   {(sendMode === 'direct' || sendMode === 'socks5' || sendMode === 'api') && (
-                    <div className="cfg-block">
+                    <div className="cfg-block" id="dkim-setup">
                       <div className="cfg-block-title">DIRECT CONFIG</div>
                       {sendMode === 'direct' && !(settings.dkimEnabled && settings.dkimConfigured) && (
                         <div className="dkim-warn">
@@ -3213,7 +3433,7 @@ sudo tail -f /var/log/maillog`}</pre>
                       {sendMode === 'socks5' && (
                         <div>
                           <label className="field-label">PROXY URL</label>
-                          <input className="w-input" value={settings.socks5Proxy} onChange={(e) => updateSettings('socks5Proxy', e.target.value)} placeholder="http://user:pass@host:8080  ·  socks5://user:pass@host:1080  ·  socks4://..." />
+                  <input className="w-input" value={settings.socks5Proxy} onChange={(e) => updateSettings('socks5Proxy', e.target.value)} placeholder="http://user:pass@host:8080  ·  socks5://user:pass@host:1080  ·  socks4://..." />
                           <p className="dim-txt" style={{marginTop:4}}>http, https, socks4 and socks5 schemes supported.</p>
                         </div>
                       )}
@@ -3258,7 +3478,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         }}>DIAGNOSE</button>
                         <input className="w-input" style={{maxWidth:210}} type="email" placeholder="rcpt to test (optional)…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                         {relayTest.state === 'ok' && <span className="green-txt" style={{fontSize:13}}>● CONNECTED {relayTest.host} · {relayTest.ms}ms</span>}
-                        {relayTest.state === 'fail' && <span className="red-txt" style={{fontSize:13}}>● {relayTest.error}</span>}
+                        {relayTest.state === 'fail' && <span className="red-txt" style={{fontSize:13}}>? {relayTest.error}</span>}
                         {relayTest.state === 'idle' && <span className="dim-txt" style={{fontSize:12}}>handshakes the relay — EHLO + STARTTLS + AUTH</span>}
                       </div>
                       {relayTest.state === 'diag' && (
@@ -3308,20 +3528,20 @@ sudo tail -f /var/log/maillog`}</pre>
                           <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)' }}>
                             <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide — Graph delegated</summary>
                             <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
-                              <li>Go to <strong>portal.azure.com</strong> → Azure Active Directory → App registrations → New registration</li>
-                              <li>Redirect URI: <strong>Web</strong> → <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/graph/callback</code></li>
-                              <li>API permissions → Add → Microsoft Graph → <strong>Delegated</strong> → Mail.Send, Contacts.Read</li>
-                              <li>Certificates &amp; secrets → New client secret → copy it</li>
-                              <li>Overview → copy <strong>Application (client) ID</strong> and <strong>Directory (tenant) ID</strong></li>
-                              <li>Paste CLIENT ID, CLIENT SECRET, TENANT ID below → <strong>SAVE SETTINGS</strong></li>
-                              <li>Hit <strong>CONNECT MICROSOFT ACCOUNT</strong> → sign in → delegated token auto-stored encrypted</li>
+                              <li>Go to <strong>portal.azure.com</strong> ? Azure Active Directory ? App registrations ? New registration</li>
+                              <li>Redirect URI: <strong>Web</strong> ? <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/graph/callback</code></li>
+                              <li>API permissions ? Add ? Microsoft Graph ? <strong>Delegated</strong> ? Mail.Send, Contacts.Read</li>
+                              <li>Certificates &amp; secrets ? New client secret ? copy it</li>
+                              <li>Overview ? copy <strong>Application (client) ID</strong> and <strong>Directory (tenant) ID</strong></li>
+                              <li>Paste CLIENT ID, CLIENT SECRET, TENANT ID below ? <strong>SAVE SETTINGS</strong></li>
+                              <li>Hit <strong>CONNECT MICROSOFT ACCOUNT</strong> ? sign in ? delegated token auto-stored encrypted</li>
                             </ol>
                           </details>
                           <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)' }}>
                             <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide — Graph app-only / MS CC (imported mailboxes)</summary>
                             <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
                               <li>Same Azure app registration as above — CLIENT ID + CLIENT SECRET + TENANT ID</li>
-                              <li>API permissions → Add → Microsoft Graph → <strong>Application permissions</strong> (not Delegated) → <strong>Mail.Send</strong>, <strong>Contacts.Read</strong>, <strong>User.Read.All</strong></li>
+                              <li>API permissions ? Add ? Microsoft Graph ? <strong>Application permissions</strong> (not Delegated) ? <strong>Mail.Send</strong>, <strong>Contacts.Read</strong>, <strong>User.Read.All</strong></li>
                               <li>Click <strong>Grant admin consent for [tenant]</strong> — without this every call returns 403 Access is denied</li>
                               <li>Contacts extraction reads <code>/users/&lt;mailbox&gt;/contacts</code>; sending reads <code>/users/&lt;mailbox&gt;/sendMail</code></li>
                               <li>Imported MS CC accounts send as their own mailbox — a From address from another domain is rejected 403</li>
@@ -3346,13 +3566,13 @@ sudo tail -f /var/log/maillog`}</pre>
                         <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)', marginBottom: 10 }}>
                           <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Connect guide — one-time Google Cloud setup</summary>
                           <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
-                            <li>Go to <strong>console.cloud.google.com</strong> → create a project (any name)</li>
-                            <li>APIs &amp; Services → Library → enable <strong>Gmail API</strong></li>
-                            <li>OAuth consent screen → External → app name + your email → add yourself under <strong>Test users</strong></li>
-                            <li>Credentials → Create Credentials → <strong>OAuth client ID</strong> → type <strong>Web application</strong></li>
-                            <li>Authorized redirect URIs → add <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/gmail/callback</code></li>
-                            <li>Copy CLIENT ID + CLIENT SECRET into the fields above → <strong>SAVE SETTINGS</strong></li>
-                            <li>Hit <strong>CONNECT GOOGLE ACCOUNT</strong> → sign in with the Gmail you want to send from → done</li>
+                            <li>Go to <strong>console.cloud.google.com</strong> ? create a project (any name)</li>
+                            <li>APIs &amp; Services ? Library ? enable <strong>Gmail API</strong></li>
+                            <li>OAuth consent screen ? External ? app name + your email ? add yourself under <strong>Test users</strong></li>
+                            <li>Credentials ? Create Credentials ? <strong>OAuth client ID</strong> ? type <strong>Web application</strong></li>
+                            <li>Authorized redirect URIs ? add <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/gmail/callback</code></li>
+                            <li>Copy CLIENT ID + CLIENT SECRET into the fields above ? <strong>SAVE SETTINGS</strong></li>
+                            <li>Hit <strong>CONNECT GOOGLE ACCOUNT</strong> ? sign in with the Gmail you want to send from ? done</li>
                           </ol>
                         </details>
                       )}
@@ -3373,7 +3593,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             <div className="cfg-block-title" style={{marginBottom:2}}>CONNECTED MAILBOX POOL</div>
                             <p className="dim-txt" style={{margin:0}}>GRAPH uses these connected mailboxes as transport and rotates them. The visible From comes from <strong>SENDER IDENTITY</strong> (or DIRECT CONFIG), falling back to the mailbox address. Each mailbox must have SendAs permission for that From.</p>
                           </div>
-                          <button className="btn-sm" onClick={() => { setTab('smtp'); setMsRtImportOpen(true); }}>IMPORT MS RT →</button>
+                          <button className="btn-sm" onClick={() => { setTab('smtp'); setMsRtImportOpen(true); }}>IMPORT MS RT ?</button>
                         </div>
                       )}
                     </div>
@@ -3514,7 +3734,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         <div className="btn-row" style={{ margin: '8px 0' }}>
                           <button className="btn-sm" disabled={busy} onClick={() => run(async () => {
                             if (await ensureDkimKey()) showNotice(`DKIM key generated — publish the TXT records below.`);
-                          })}>✦ GENERATE DKIM KEY</button>
+                          })}>? GENERATE DKIM KEY</button>
                           {!!settings.dkimPublicKey && <button className="btn-sm" onClick={() => { navigator.clipboard.writeText(`v=DKIM1; k=rsa; p=${settings.dkimPublicKey}`); showNotice('DKIM TXT value copied.'); }}>COPY TXT VALUE</button>}
                         </div>
                         <div className="dkim-dns-guide">
@@ -3650,23 +3870,40 @@ sudo tail -f /var/log/maillog`}</pre>
                         <input className="w-input" type="password" value={typeof settings.aiKey === 'string' ? settings.aiKey : ''} onChange={(e) => updateSettings('aiKey', e.target.value)} placeholder={settings.aiKey === true ? '(unchanged)' : 'sk-...'} />
                       </div>
                     </div>
-                    <label className="field-label" style={{ marginTop: 8 }}>STANDING RULES <span className="dim">(the AI follows these on every generation)</span></label>
-                    <textarea
-                      className="w-textarea code-ta"
-                      rows={4}
-                      value={settings.aiRules}
-                      onChange={(e) => updateSettings('aiRules', e.target.value)}
-                      placeholder={'e.g. Always write in a professional B2B tone.\nNever use the words free, guarantee, or urgent.\nKeep paragraphs under 3 sentences.\nAlways end with a single clear CTA.'}
-                    />
+                    <div className="core-memory">
+                      <div className="core-memory-head">
+                        <span>CORE MEMORY · LOCKED</span>
+                        <span className="dim">server-owned · not editable</span>
+                      </div>
+                      <p className="dim-txt">The constitution and everything learned from this sender's campaigns, bounces and errors. The panel reads it; the machine owns it. This is the ingredient that makes Rubicon different.</p>
+                      <pre className="core-memory-rules">{(aiCore?.constitution || 'Loading core memory...').slice(0, 2200)}</pre>
+                      <div className="core-memory-actions">
+                        <button type="button" className="btn-sm" onClick={runBrainNow}>RUN LEARNING</button>
+                        <button type="button" className="btn-xs" onClick={loadAiCore}>REFRESH MEMORY</button>
+                        {aiCore?.snapshot ? <span className="dim">RBC health {aiCore.snapshot.health}/100</span> : null}
+                      </div>
+                      {!!(aiCore?.memory || []).length && (
+                        <div className="core-lessons">
+                          <div className="core-lessons-title">WHAT THE MACHINE LEARNED</div>
+                          {(aiCore.memory || []).slice(0, 10).map((m) => (
+                            <div key={m.id} className="core-lesson">
+                              <span className="core-lesson-kind">{m.kind}</span>
+                              <strong>{m.title}</strong>
+                              <span className="dim">{m.detail}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <details style={{ border: '1px solid rgba(0,255,65,.15)', borderRadius: 8, padding: '10px 14px', background: 'rgba(0,255,65,.03)', marginTop: 10 }}>
                       <summary style={{ cursor: 'pointer', fontWeight: 700, letterSpacing: '.08em', color: 'var(--green)' }}>FREE PROVIDER SETUP — CLICK A PROVIDER TO AUTOFILL</summary>
                       <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {[
                           { name: 'GEMINI (recommended — 1M tokens/min free, no card)', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.0-flash', where: 'aistudio.google.com → Get API key' },
                           { name: 'GROQ (fast but tight token limits — big prompts hit cap fast)', endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b', where: 'console.groq.com → API Keys' },
-                          { name: 'CEREBRAS (free trial $5 credit, 30K tok/min)', endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b', where: 'cloud.cerebras.ai → API Keys' },
-                          { name: 'OPENROUTER (free models, 50 req/day)', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat-v3.1:free', where: 'openrouter.ai → Keys' },
-                          { name: 'MISTRAL (free tier)', endpoint: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-small-latest', where: 'console.mistral.ai → API keys' },
+                          { name: 'CEREBRAS (free trial $5 credit, 30K tok/min)', endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b', where: 'cloud.cerebras.ai ? API Keys' },
+                          { name: 'OPENROUTER (free models, 50 req/day)', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat-v3.1:free', where: 'openrouter.ai ? Keys' },
+                          { name: 'MISTRAL (free tier)', endpoint: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-small-latest', where: 'console.mistral.ai ? API keys' },
                           { name: 'OLLAMA (local — fully free & private, runs on this machine)', endpoint: 'http://localhost:11434/v1/chat/completions', model: 'llama3.1:8b', where: 'install ollama → ollama pull llama3.1:8b → any non-empty key works' },
                         ].map((p) => (
                           <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: 6 }}>
@@ -3850,7 +4087,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ SCHEDULE ══ */}
+              {/* -- SCHEDULE -- */}
               {tab === 'schedule' && (
                 <div className="pane narrow-pane">
                   <div className="pane-head"><span>Schedule a send</span></div>
@@ -3866,7 +4103,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ BOUNCES ══ */}
+              {/* -- BOUNCES -- */}
               {tab === 'bounces' && (
                 <div className="pane">
                   <div className="pane-head"><span>SUPPRESSION LOG</span></div>
@@ -3900,7 +4137,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ DASHBOARD ══ */}
+              {/* -- DASHBOARD -- */}
               {tab === 'dashboard' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   {!chatOpen && (
@@ -3934,7 +4171,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                   {(state.reputationAlerts || []).length > 0 && (
                     <div className="rep-banner">
-                      <span className="rep-banner-icon">⚠</span>
+                      <span className="rep-banner-icon">?</span>
                       <div className="rep-banner-body">
                         <strong>REPUTATION ALERT — {state.reputationAlerts.length} active listing{state.reputationAlerts.length > 1 ? 's' : ''}</strong>
                         {state.reputationAlerts.slice(0, 3).map((a, i) => (
@@ -3953,7 +4190,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                   {delivFailing.length > 0 && (
                     <div className="deliv-banner">
-                      <span className="deliv-banner-icon" aria-hidden="true">⚠</span>
+                      <span className="deliv-banner-icon" aria-hidden="true">?</span>
                       <div className="deliv-banner-body">
                         <strong>DELIVERABILITY — {delivFailing.map(([label]) => label).join(', ')} {delivFailing.length === 1 ? 'needs' : 'need'} attention</strong>
                         <span>{delivFailing[0][1].detail}</span>
@@ -3990,7 +4227,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="pane">
                       <div className="pane-head">
                         <span>Recent sends <span className="dim">({(state.campaigns || []).length})</span></span>
-                        <button className="btn-xs" onClick={() => setTab('send')}>VIEW ALL →</button>
+                        <button className="btn-xs" onClick={() => setTab('send')}>VIEW ALL ?</button>
                       </div>
                       <div className="tbl-wrap" style={{ maxHeight: 380 }}>
                         <table className="w-table">
@@ -4169,7 +4406,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         <div className="pane">
                           <div className="pane-head">
                             <span>RECENT SUPPRESSIONS</span>
-                            <button className="btn-xs" onClick={() => setTab('bounces')}>VIEW ALL →</button>
+                            <button className="btn-xs" onClick={() => setTab('bounces')}>VIEW ALL ?</button>
                           </div>
                           {(state.bounces || []).slice(0, 5).map((b) => (
                             <div key={b.id} className="dash-bounce" title={b.reason || ''}>
@@ -4186,7 +4423,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ SEND ══ */}
+              {/* -- SEND -- */}
               {tab === 'send' && (
                 <div style={{display:'flex',flexDirection:'column',gap:16}}>
                   <div className="kpi-row">
@@ -4207,7 +4444,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="pane-head"><span>01 · SETUP &amp; LAUNCH</span><span className="dim">pre-flight checklist — green means armed</span></div>
                     <div className="setup-steps">
                       <div className={`setup-step ${canQueue ? 'ok' : ''}`}>
-                        <span className="setup-check">{canQueue ? '✓' : '!'}</span>
+                        <span className="setup-check">{canQueue ? '?' : '!'}</span>
                         <div className="setup-body">
                           <span className="setup-lbl">1 · Letter</span>
                           <span className="setup-val">{draft.subject?.trim() ? `“${draft.subject.trim().slice(0, 80)}”` : draft.name || 'No subject yet — the draft is incomplete.'}</span>
@@ -4217,7 +4454,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         </div>
                       </div>
                       <div className={`setup-step ${state.confirmed > 0 ? 'ok' : ''}`}>
-                        <span className="setup-check">{state.confirmed > 0 ? '✓' : '!'}</span>
+                        <span className="setup-check">{state.confirmed > 0 ? '?' : '!'}</span>
                         <div className="setup-body">
                           <span className="setup-lbl">2 · Audience</span>
                           <span className="setup-val">{state.confirmed} confirmed contact{state.confirmed === 1 ? '' : 's'}{(draft.providers || []).length ? ` · targeted: ${(draft.providers || []).join(', ')}` : ' · all providers'}</span>
@@ -4228,7 +4465,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         </div>
                       </div>
                       <div className={`setup-step ${engineReady ? 'ok' : ''}`}>
-                        <span className="setup-check">{engineReady ? '✓' : '!'}</span>
+                        <span className="setup-check">{engineReady ? '?' : '!'}</span>
                         <div className="setup-body">
                           <span className="setup-lbl">3 · Engine</span>
                           <span className="setup-val">{engineReady ? `${sendMode.toUpperCase()} ready${sendMode === 'smtp' && state.smtpAccounts?.length ? ` · ${state.smtpAccounts.length} pool accounts` : ''}` : `${sendMode.toUpperCase()} not configured — ${engineHint}`}</span>
@@ -4238,7 +4475,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         </div>
                       </div>
                       <div className="setup-step ok">
-                        <span className="setup-check">✓</span>
+                        <span className="setup-check">?</span>
                         <div className="setup-body">
                           <span className="setup-lbl">4 · Send window</span>
                           <span className="setup-val">{settings.scheduleEnabled === false ? '24/7 — always on' : `${(settings.sendDays || []).length ? (settings.sendDays || []).map((d) => DAY_LABELS[d] || d).join('/') : 'Daily'} ${fmtMin(settings.sendFromMin)}–${fmtMin(settings.sendToMin)} ${settings.timezone || 'UTC'}`}</span>
@@ -4283,7 +4520,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <input className="w-input" type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} title="Leave empty to fire now" />
                           {scheduledFor
                             ? <button className="btn-primary deck-btn" disabled={busy || !state.confirmed || !canQueue} onClick={() => { try { new Date(scheduledFor).toISOString(); queue(true); } catch { showNotice('Invalid date.', 'err'); } }}>QUEUE SCHEDULED</button>
-                            : <button className="btn-primary btn-send deck-btn" disabled={busy || !state.confirmed || !canQueue || !engineReady} onClick={() => queue(false)}>▶ LAUNCH NOW</button>}
+                            : <button className="btn-primary btn-send deck-btn" disabled={busy || !state.confirmed || !canQueue || !engineReady} onClick={() => queue(false)}>? LAUNCH NOW</button>}
                         </div>
                       </div>
                     </div>
@@ -4311,7 +4548,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           {pagedCampaigns.map((c) => (
                             <tr key={c.id}>
                               <td className="dim">{c.id}</td>
-                              <td>{c.name}{c.providers?.length > 0 && <div className="dim-txt" style={{fontSize:11}}>→ {c.providers.join(', ')}</div>}</td>
+                              <td>{c.name}{c.providers?.length > 0 && <div className="dim-txt" style={{fontSize:11}}>? {c.providers.join(', ')}</div>}</td>
                               <td>
                                 <span className={`badge ${c.status === 'completed' ? 'badge-ok' : c.status === 'failed' ? 'badge-fail' : 'badge-def'}`}>{c.paused ? 'PAUSED' : c.status.toUpperCase()}</span>
                                 {c.total > 0 && (
@@ -4363,35 +4600,59 @@ sudo tail -f /var/log/maillog`}</pre>
                   </div>
 
 <div className="pane">
-                    <div className="pane-head"><span>04 · AI TASKS <span className="dim">— optional automation, runs without you</span></span></div>
-                    <p className="dim-txt">Tell the suite what to do and when — <code>queue the draft at 9am</code>, <code>pause campaign #4 tonight</code>, <code>verify accounts daily at 06:00</code>. At the set time the AI resolves names to ids and executes through the API — no operator needed.</p>
-                    <div className="ab-test-input-row" style={{ alignItems: 'stretch', flexWrap: 'wrap' }}>
-                      <input className="w-input" style={{ flex: '1 1 260px' }} placeholder="e.g. Queue campaign #3 at 09:00 tomorrow" value={aiTaskText}
-                        onChange={(e) => setAiTaskText(e.target.value)} aria-label="Task for the AI to run" />
-                      <input className="w-input" style={{ maxWidth: 200 }} type="datetime-local" value={aiTaskAt} onChange={(e) => setAiTaskAt(e.target.value)} aria-label="Run at" />
-                      <select className="w-select" style={{ maxWidth: 120 }} value={aiTaskRepeat} onChange={(e) => setAiTaskRepeat(e.target.value)} aria-label="Repeat">
-                        <option value="">ONCE</option><option value="daily">DAILY</option><option value="weekly">WEEKLY</option>
-                      </select>
-                      <button className="btn-sm" disabled={busy || !aiTaskText.trim() || !aiTaskAt} onClick={() => run(async () => {
-                        await api(token, '/api/ai/tasks', { method: 'POST', body: { text: aiTaskText.trim(), runAt: new Date(aiTaskAt).toISOString(), repeat: aiTaskRepeat } });
-                        setAiTaskText(''); setAiTaskAt(''); setAiTaskRepeat('');
-                        showNotice('AI task armed.');
-                        await refresh();
-                      })}>ARM TASK</button>
+                    <div className="pane-head"><span>04 · RUBICON AUTOMATION <span className="dim">· cron on this server, no outside service</span></span></div>
+                    <p className="dim-txt">Rubicon runs its own schedule. Install a preset or write a task in plain words. At the set time the suite executes it through the same guarded API a human uses - no outside service, no operator.</p>
+                    <div className="automation-presets">
+                      {(automationPresets || []).map((p) => (
+                        <button key={p.key} type="button" className={`automation-preset${p.installed ? ' on' : ''}`}
+                          title={p.description}
+                          onClick={() => run(async () => {
+                            await api(token, `/api/automation/presets/${p.key}`, { method: 'POST' });
+                            const r = await api(token, '/api/automation/presets');
+                            setAutomationPresets(r.presets || []);
+                            showNotice(p.installed ? `${p.name} is already armed.` : `${p.name} armed - ${p.cron}.`);
+                            await refresh();
+                          })}>
+                          <span className="automation-preset-name">{p.name}</span>
+                          <span className="automation-preset-cron">{p.installed ? 'ARMED' : p.cron}</span>
+                          <span className="automation-preset-desc">{p.description}</span>
+                        </button>
+                      ))}
                     </div>
+                    <div className="ab-test-input-row" style={{ alignItems: 'stretch', flexWrap: 'wrap', marginTop: 12 }}>
+                      <input className="w-input" style={{ flex: '1 1 220px' }} placeholder="Task name (optional)" value={aiTaskText}
+                        onChange={(e) => setAiTaskText(e.target.value)} aria-label="Task name" />
+                      <input className="w-input" style={{ maxWidth: 150 }} placeholder="0 9 * * *" value={aiCron}
+                        onChange={(e) => setAiCron(e.target.value)} aria-label="Cron schedule" title="minute hour day month weekday" />
+                      <input className="w-input" style={{ maxWidth: 195 }} type="datetime-local" value={aiTaskAt} onChange={(e) => setAiTaskAt(e.target.value)} aria-label="Run at" />
+                      <select className="w-select" style={{ maxWidth: 115 }} value={aiTaskRepeat} onChange={(e) => setAiTaskRepeat(e.target.value)} aria-label="Repeat">
+                        <option value="">ONCE</option><option value="hourly">HOURLY</option><option value="daily">DAILY</option><option value="weekly">WEEKLY</option>
+                      </select>
+                      <button className="btn-sm" disabled={busy || !aiTaskText.trim() || (!aiTaskAt && !aiCron)} onClick={() => run(async () => {
+                        const r = await api(token, '/api/ai/tasks', { method: 'POST', body: { name: aiTaskText.trim(), text: aiTaskText.trim(), runAt: aiTaskAt ? new Date(aiTaskAt).toISOString() : undefined, repeat: aiTaskRepeat, cron: aiCron.trim() } });
+                        setAiTaskText(''); setAiTaskAt(''); setAiTaskRepeat(''); setAiCron('');
+                        showNotice(`Automation armed for ${new Date(r.runAt).toLocaleString()}.`);
+                        await refresh();
+                      })}>ARM</button>
+                    </div>
+                    <p className="dim-txt" style={{ marginTop: 6 }}>Cron is 5 fields: <code>minute hour day month weekday</code>. Examples: <code>0 9 * * *</code> daily 09:00, <code>0 */6 * * *</code> every six hours, <code>0 8 * * 1</code> Mondays 08:00. Leave cron blank for a one-shot task.</p>
                     {!!(state.aiTasks || []).length && (
-                      <div className="tbl-wrap" style={{ maxHeight: 180, marginTop: 10 }}>
+                      <div className="tbl-wrap" style={{ maxHeight: 230, marginTop: 10 }}>
                         <table className="w-table">
-                          <thead><tr><th>WHEN</th><th>TASK</th><th>REPEAT</th><th>STATUS</th><th>RESULT</th><th></th></tr></thead>
+                          <thead><tr><th>NEXT RUN</th><th>NAME</th><th>SCHEDULE</th><th>STATUS</th><th>RESULT</th><th>ACTIONS</th></tr></thead>
                           <tbody>
                             {(state.aiTasks || []).map((t) => (
                               <tr key={t.id}>
                                 <td className="dim" style={{ whiteSpace: 'nowrap' }}>{new Date(t.run_at).toLocaleString()}</td>
-                                <td>{t.text}</td>
-                                <td className="dim">{(t.repeat || 'once').toUpperCase()}</td>
-                                <td><span className={`badge ${t.status === 'done' ? 'badge-ok' : t.status === 'failed' ? 'badge-fail' : 'badge-def'}`}>{t.status.toUpperCase()}</span></td>
-                                <td className="dim" title={t.last_result}>{(t.last_result || '—').slice(0, 80)}</td>
-                                <td><button className="btn-xs btn-danger" aria-label={`Delete task ${t.id}`} onClick={() => run(async () => { await api(token, `/api/ai/tasks/${t.id}`, { method: 'DELETE' }); await refresh(); })}>✕</button></td>
+                                <td>{t.name || t.text}</td>
+                                <td className="dim">{t.schedule || (t.cron ? t.cron : (t.repeat || 'once').toUpperCase())}</td>
+                                <td><span className={`badge ${t.status === 'done' ? 'badge-ok' : t.status === 'failed' ? 'badge-fail' : 'badge-def'}`}>{t.enabled === 0 ? 'PAUSED' : t.status.toUpperCase()}</span></td>
+                                <td className="dim" title={t.last_result}>{(t.last_result || '-').slice(0, 70)}</td>
+                                <td className="automation-actions">
+                                  <button className="btn-xs" title="Run now" aria-label={`Run task ${t.id}`} onClick={() => run(async () => { await api(token, `/api/ai/tasks/${t.id}/run`, { method: 'POST' }); showNotice('Automation kicked.'); await refresh(); })}><Play size={10} /></button>
+                                  <button className="btn-xs" title={t.enabled === 0 ? 'Resume' : 'Pause'} aria-label={`Toggle task ${t.id}`} onClick={() => run(async () => { await api(token, `/api/ai/tasks/${t.id}`, { method: 'PATCH', body: { enabled: t.enabled === 0 } }); await refresh(); })}>{t.enabled === 0 ? <Play size={10} /> : <Pause size={10} />}</button>
+                                  <button className="btn-xs btn-danger" aria-label={`Delete task ${t.id}`} onClick={() => run(async () => { await api(token, `/api/ai/tasks/${t.id}`, { method: 'DELETE' }); await refresh(); })}><X size={10} /></button>
+                                </td>
                               </tr>
                             ))}
                           </tbody>
@@ -4402,7 +4663,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ ANALYTICS ══ */}
+              {/* -- ANALYTICS -- */}
               {tab === 'analytics' && (
                 <div style={{display:'flex',flexDirection:'column',gap:16}}>
                   <div className="pane">
@@ -4471,7 +4732,7 @@ sudo tail -f /var/log/maillog`}</pre>
                 </div>
               )}
 
-              {/* ══ HELP ══ */}
+              {/* -- HELP -- */}
               {tab === 'help' && (
                 <div className="help-wrap">
                   <div className="pane">
@@ -4481,9 +4742,9 @@ sudo tail -f /var/log/maillog`}</pre>
                       <summary>QUICK START</summary>
                       <ol className="help-list">
                         <li><strong>Engine:</strong> SETTINGS → SEND TYPE — pick SMTP / DIRECT MX / RELAY / PROXY / GRAPH / GMAIL / HTTP API and fill its block. The SMTP tab also holds the OUTGOING CONNECTION presets.</li>
-                        <li><strong>List:</strong> CONTACTS → paste or import CSV (<code>email, first_name, last_name, company</code>), confirm consent, import. SORTER pre-cleans any raw list first.</li>
+                        <li><strong>List:</strong> CONTACTS ? paste or import CSV (<code>email, first_name, last_name, company</code>), confirm consent, import. SORTER pre-cleans any raw list first.</li>
                         <li><strong>Letter:</strong> LETTER tab — subject, preheader, body (HTML / text / blocks / paste), attachments, live preview. AI WRITER drafts it for you.</li>
-                        <li><strong>Queue:</strong> CAMPAIGN tab → queue it. Pause/resume/retry from CAMPAIGN HISTORY. SCHEDULE sets the window; caps + warm-up live on EMAIL.</li>
+                        <li><strong>Queue:</strong> CAMPAIGN tab ? queue it. Pause/resume/retry from CAMPAIGN HISTORY. SCHEDULE sets the window; caps + warm-up live on EMAIL.</li>
                       </ol>
                     </details>
 
@@ -4535,7 +4796,7 @@ client_id:secret:tenant            app creds (no RT)
                     <details className="help-sec">
                       <summary>DELIVERABILITY CHECKLIST</summary>
                       <ul className="help-list">
-                        <li>DKIM on (SETTINGS → SENDER IDENTITY) + SPF/DMARC on the sending domain</li>
+                        <li>DKIM on (SETTINGS ? SENDER IDENTITY) + SPF/DMARC on the sending domain</li>
                         <li>Warm-up enabled on a fresh IP — ramp 2–3 weeks</li>
                         <li>TRACKING off for cold lists; on for engaged ones</li>
                         <li>VERIFY DNS + SORTER before every import — kill no-MX/disposable early</li>
@@ -4562,7 +4823,7 @@ client_id:secret:tenant            app creds (no RT)
                         <tr><td>MS RT import says "unparseable line"</td><td>Every line must carry a refresh token AND a client id — or a JSON dump that contains an <code>access_token</code> (client + tenant get harvested from it). Bare <code>1.xxx</code> tokens auto-bind the Teams public client. Whole vault exports and <code>rubicon_backup</code> gzip blobs are supported — paste the entire blob, or use <code>SELECT FILE</code>. A line that is only a fragment (half a token, a JSON shard) can't import — re-export the file instead of copy-pasting through a clipped window.</td></tr>
                         <tr><td>PORT 25 BLOCKED in the sidebar</td><td>Your host/provider filters outbound SMTP. DIRECT MX mode needs port 25 open — ask the provider to unblock it, or switch engines: SMTP pool, GRAPH, or an HTTP API provider (SendGrid/SES/etc.) doesn't need port 25 at all.</td></tr>
                         <tr><td>Emails land in spam</td><td>Run the spam checker on the draft before queueing — it scores triggers and hands fixes to the AI in one click. Then the deliverability basics: SPF + DKIM + DMARC aligned on the sending domain (DKIM guide lives in SETTINGS), a real unsubscribe link (auto-inserted), warmed-up volume (start low, ramp), and clean lists (SORTER first — kills dead domains and disposables that tank reputation).</td></tr>
-                        <tr><td>"LAUNCH" is greyed out</td><td>The setup wizard is gating it — one of the four steps isn't ready: LETTER (subject + body), AUDIENCE (≥1 confirmed contact), ENGINE (creds for the selected send type — the step tells you exactly which field is missing), WINDOW (send window). Fix the amber step, launch unlocks.</td></tr>
+                        <tr><td>"LAUNCH" is greyed out</td><td>The setup wizard is gating it - one of the four steps isn't ready: LETTER (subject + body), AUDIENCE (=1 confirmed contact), ENGINE (creds for the selected send type - the step tells you exactly which field is missing), WINDOW (send window). Fix the amber step, launch unlocks.</td></tr>
                         <tr><td>Contact import won't accept my list</td><td>Two gates: the consent checkbox must be ticked, and emails must parse — columns <code>email, first_name, last_name, company</code>. Messy exports? Run them through SORTER first — it extracts valid addresses from any paste, then <code>IMPORT CLEAN → CONTACTS</code>.</td></tr>
                         <tr><td>Campaign stuck / sending slow</td><td>Check CAMPAIGN HISTORY for per-account errors, then the sidebar: PORT 25 blocked? Accounts in COOLDOWN? Quotas — each mailbox has a daily cap; exhausted accounts pause rotation until reset. SCHEDULE's window may be closed right now (it shows 24/7 when open). Warm-up ramp in SETTINGS deliberately throttles fresh setups.</td></tr>
                         <tr><td>AI WRITER is slow or errors</td><td>Assist calls time out at 60s and fail over through your provider's live model list until one answers — the winning model is persisted. If it still fails, your AI key/endpoint in SETTINGS is dead: LIST MODELS there is the litmus test. Speed depends on the model you picked — smaller models answer in seconds, frontier models take longer but write better HTML.</td></tr>
@@ -4579,7 +4840,7 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       </div>
 
-      {/* ── GETTING STARTED WALKTHROUGH ── */}
+      {/* -- GETTING STARTED WALKTHROUGH -- */}
       {showIntro && (
         <div className="intro-overlay">
           <div className="intro-card">
@@ -4598,13 +4859,13 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       )}
 
-      {/* ── EXTRACT PROGRESS MODAL ── */}
+      {/* -- EXTRACT PROGRESS MODAL -- */}
       {extractJob && (
         <div className="dlg-overlay">
           <div className="dlg-card" role="dialog" aria-label="Extract contacts progress">
             <div className="dlg-head">
               <div className="dlg-title">EXTRACT CONTACTS — {extractJob.owner}</div>
-              <button className="dlg-close" aria-label="Close extract dialog" onClick={() => setExtractJob(null)}>✕</button>
+              <button className="dlg-close" aria-label="Close extract dialog" onClick={() => setExtractJob(null)}>?</button>
             </div>
             {extractJob.status === 'pulling' && (
               <>
@@ -4628,7 +4889,7 @@ client_id:secret:tenant            app creds (no RT)
                 <label className="field-label">EXPORT TO LIST <span className="dim">— existing name merges</span></label>
                 <input className="w-input dlg-input" value={extractJob.list} onChange={(e) => setExtractJob({ ...extractJob, list: e.target.value })} list="rbc-lists" />
                 <div className="dlg-actions" style={{ justifyContent: 'space-between' }}>
-                  <button className="btn-sm" onClick={downloadExtractCsv}>⇩ DOWNLOAD CSV</button>
+                  <button className="btn-sm" onClick={downloadExtractCsv}>? DOWNLOAD CSV</button>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button className="btn-sm" onClick={() => setExtractJob(null)}>CLOSE</button>
                     <button className="btn-primary" disabled={busy} onClick={exportExtract}>EXPORT TO CONTACTS</button>
@@ -4643,13 +4904,13 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       )}
 
-      {/* ── APP DIALOG ── */}
+      {/* -- APP DIALOG -- */}
       {dialog && (
         <div className="dlg-overlay" onClick={() => settleDialog(false)}>
           <div className="dlg-card" onClick={(e) => e.stopPropagation()}>
             <div className="dlg-head">
               <div className="dlg-title">{dialog.title}</div>
-              <button className="dlg-close" aria-label="Close dialog" onClick={() => settleDialog(false)}>✕</button>
+              <button className="dlg-close" aria-label="Close dialog" onClick={() => settleDialog(false)}>?</button>
             </div>
             <div className="dlg-msg">{dialog.message}</div>
             {dialog.kind === 'prompt' && (
@@ -4673,13 +4934,13 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       )}
 
-      {/* ── A/B TEST DIALOG ── */}
+      {/* -- A/B TEST DIALOG -- */}
       {abTestOpen && (
         <div className="dlg-overlay">
           <div className="dlg-card dlg-large" onClick={(e) => e.stopPropagation()}>
             <div className="dlg-head">
               <div className="dlg-title">SUBJECT A/B TEST</div>
-              <button className="dlg-close" aria-label="Close A/B test" onClick={() => { setAbTestOpen(false); setAbTestCampaignId(null); setSubjectVariants([]); setNewVariantSubject(''); }}>✕</button>
+              <button className="dlg-close" aria-label="Close A/B test" onClick={() => { setAbTestOpen(false); setAbTestCampaignId(null); setSubjectVariants([]); setNewVariantSubject(''); }}>?</button>
             </div>
             <div className="dlg-msg">
               <p className="dim-txt">Campaign #{abTestCampaignId} — spin multiple subject variants, split-test across recipients, track open/click rates.</p>
@@ -4780,7 +5041,7 @@ client_id:secret:tenant            app creds (no RT)
       )}
 
 
-      {/* ── RHS AI CHATBOT ── */}
+      {/* -- RHS AI CHATBOT -- */}
       {chatOpen && (
         <div className="chat-panel">
           <div className="chat-head">
@@ -4791,7 +5052,7 @@ client_id:secret:tenant            app creds (no RT)
                   {chatModels.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               ) : null}
-              <button className="btn-sm" onClick={() => { setChatMsgs([]); setChatEditIndex(null); setChatInput(''); }} title="Clear">↺</button>
+              <button className="btn-sm" onClick={() => { setChatMsgs([]); setChatEditIndex(null); setChatInput(''); }} title="Clear">?</button>
               <button className="btn-sm" aria-label="Close Rubicon AI" onClick={() => setChatOpen(false)}>×</button>
             </div>
           </div>
@@ -4813,9 +5074,9 @@ client_id:secret:tenant            app creds (no RT)
               <div key={i} className={`chat-msg ${m.role === 'user' ? 'chat-user' : 'chat-ai'}${chatEditIndex === i ? ' chat-editing' : ''}`}>
                 <div className="chat-msg-text">{m.role === 'assistant' ? <ChatText text={m.content} /> : m.content}</div>
                 <div className="chat-msg-tools">
-                  <button type="button" className="chat-tool" title="Copy this text" aria-label="Copy this text" onClick={() => copyChatText(m.content)}>⧉</button>
+                  <button type="button" className="chat-tool" title="Copy this text" aria-label="Copy this text" onClick={() => copyChatText(m.content)}>?</button>
                   {m.role === 'user' && (
-                    <button type="button" className="chat-tool" title="Edit this prompt" aria-label="Edit this prompt" onClick={() => editChatMessage(i)}>✎</button>
+                    <button type="button" className="chat-tool" title="Edit this prompt" aria-label="Edit this prompt" onClick={() => editChatMessage(i)}>?</button>
                   )}
                 </div>
                 {m.role === 'assistant' && m.target && m.target !== 'none' && (
@@ -4826,14 +5087,14 @@ client_id:secret:tenant            app creds (no RT)
                         className={`chat-apply${m.target === f ? ' on' : ''}`}
                         title={m.target === f ? 'suggested target' : ''}
                         onClick={() => applyChat(m.content, f)}
-                      >→ {label}</button>
+                      >? {label}</button>
                     ))}
                   </div>
                 )}
                 {m.role === 'assistant' && m.actions?.length > 0 && (
                   <div className="chat-apply-row">
                     {m.actions.map((a, j) => (
-                      <button key={j} className="chat-apply chat-act" onClick={() => runChatAction(a)}>⚡ {a.label}</button>
+                      <button key={j} className="chat-apply chat-act" onClick={() => runChatAction(a)}>? {a.label}</button>
                     ))}
                   </div>
                 )}
@@ -4857,18 +5118,44 @@ client_id:secret:tenant            app creds (no RT)
               placeholder={aiReady ? 'Talk to Rubicon AI…' : 'Configure AI in SETTINGS first…'}
               disabled={chatBusy || !aiReady}
             />
-            <button className="btn-sm" aria-label="Send message" disabled={chatBusy || !aiReady || !chatInput.trim()} onClick={sendChat}>➤</button>
+            <button className="btn-sm" aria-label="Send message" disabled={chatBusy || !aiReady || !chatInput.trim()} onClick={sendChat}>?</button>
           </div>
         </div>
       )}
 
-      {/* ── ATTACHMENT PREVIEW ── */}
+      {/* DKIM GATE - front and centre until the sender signs its own mail */}
+      {dkimGate && state && (
+        <div className="dlg-overlay dkim-gate-overlay" onClick={() => { setDkimGate(false); sessionStorage.setItem('rbc_dkim_dismissed', '1'); }}>
+          <div className="dlg-card dkim-gate" onClick={(e) => e.stopPropagation()}>
+            <div className="dkim-gate-head">
+              <span className="dkim-gate-title"><RbcMascot size={34} /> DKIM IS NOT SIGNING</span>
+              <button className="dlg-close" aria-label="Dismiss DKIM setup" onClick={() => { setDkimGate(false); sessionStorage.setItem('rbc_dkim_dismissed', '1'); }}><X size={14} /></button>
+            </div>
+            <p className="dkim-gate-lede">Receivers cannot verify this domain. Until DKIM is on, every letter is one authentication failure away from the spam folder.</p>
+            <div className="dkim-gate-steps">
+              <div><span>01</span> Open SETTINGS ? DKIM SIGNING.</div>
+              <div><span>02</span> Generate a key (one click) and publish the two TXT records.</div>
+              <div><span>03</span> Turn DKIM on, then run the spam check again.</div>
+            </div>
+            <div className="dkim-gate-meta">
+              <span>Engine: <strong>{String(state.sendSettings?.sendMode || 'smtp').toUpperCase()}</strong></span>
+              <span>Domain: <strong>{state.sendSettings?.dkimDomain || state.sendSettings?.spoofFromEmail?.split('@')[1] || 'not set'}</strong></span>
+            </div>
+            <div className="dlg-actions">
+              <button className="btn-primary" onClick={() => { setDkimGate(false); sessionStorage.setItem('rbc_dkim_dismissed', '1'); setTab('delivery'); setTimeout(() => document.getElementById('dkim-setup')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180); }}>SET UP DKIM NOW</button>
+              <button className="btn-sm" onClick={() => { setDkimGate(false); sessionStorage.setItem('rbc_dkim_dismissed', '1'); }}>REMIND ME LATER</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* -- ATTACHMENT PREVIEW -- */}
       {awPreview && (
         <div className="dlg-overlay" onClick={closeAwPreview}>
           <div className="dlg-card aw-preview-dlg" onClick={(e) => e.stopPropagation()}>
             <div className="dlg-head">
               <div className="dlg-title">PREVIEW — {awPreview.attachment?.filename || 'document'}</div>
-              <button className="dlg-close" aria-label="Close preview" onClick={closeAwPreview}>✕</button>
+              <button className="dlg-close" aria-label="Close preview" onClick={closeAwPreview}>?</button>
             </div>
             <div className="aw-preview-body">
               {awPreview.url ? (
@@ -4888,7 +5175,7 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       )}
 
-      {/* ── UPDATING OVERLAY ── */}
+      {/* -- UPDATING OVERLAY -- */}
       {updating && !updateDismissed && (
         <div className="dlg-overlay" onClick={() => setUpdateDismissed(true)} style={{ cursor: 'pointer' }}>
           <div className="dlg-card">
@@ -4902,7 +5189,7 @@ client_id:secret:tenant            app creds (no RT)
         </div>
       )}
 
-      {/* ── UPDATE RESULT (real updater output) ── */}
+      {/* -- UPDATE RESULT (real updater output) -- */}
       {updateResult && (
         <div className="dlg-overlay" onClick={() => setUpdateResult(null)}>
           <div className="dlg-card update-card" onClick={(e) => e.stopPropagation()}>
@@ -4910,7 +5197,7 @@ client_id:secret:tenant            app creds (no RT)
               <div className="dlg-title" style={{ color: updateResult.ok ? 'var(--green)' : 'var(--red)' }}>
                 {updateResult.ok ? 'UPDATE COMPLETE' : 'UPDATE FAILED'}
               </div>
-              <button className="dlg-close" aria-label="Close update log" onClick={() => setUpdateResult(null)}>✕</button>
+              <button className="dlg-close" aria-label="Close update log" onClick={() => setUpdateResult(null)}>?</button>
             </div>
             <pre className="update-log">{updateResult.log || 'No updater output was returned.'}</pre>
             <div className="dlg-actions">

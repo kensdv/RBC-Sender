@@ -2948,3 +2948,127 @@ body {
 :root[data-theme='light'] .aw-subject-preview { background: #ffffff; border-color: #e2ded3; color: #1d241a; }
 :root[data-theme='light'] .aw-subject-preview:hover { background: #f7f0ea; border-color: #a06659; color: #2b1c13; }
 
+
+/* ── Rubicon AI notification bell ───────────────────────────────────────── */
+.notif-bell { position: relative; gap: 6px; }
+.notif-bell.has-unread { border-color: var(--green); color: var(--green); }
+.notif-count {
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--green); color: #fff; font-size: 9px; font-weight: 900;
+  letter-spacing: 0; line-height: 1;
+}
+.notif-panel {
+  position: fixed; top: 58px; right: 16px; z-index: 880;
+  width: min(400px, calc(100vw - 24px)); max-height: min(72vh, 640px);
+  display: flex; flex-direction: column;
+  background: #fffdfa; color: #1d241a;
+  border: 1px solid #e2ded3; border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(31, 24, 15, .18);
+  overflow: hidden;
+}
+.notif-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px 9px; border-bottom: 1px solid #eee8dc;
+}
+.notif-brand { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.notif-brand svg { color: #3f7d2e; }
+.notif-head-actions { display: flex; align-items: center; gap: 2px; }
+.notif-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 27px; height: 27px; border: 0; border-radius: 7px;
+  background: transparent; color: #6b6656; cursor: pointer;
+}
+.notif-icon-btn:hover { background: #f4efe4; color: #1d241a; }
+.notif-sub { padding: 7px 14px; font-size: 10px; color: #8a8373; border-bottom: 1px solid #f1ece1; }
+.notif-list { overflow-y: auto; padding: 6px 8px 10px; }
+.notif-empty { padding: 26px 18px; display: flex; flex-direction: column; gap: 6px; color: #6b6656; font-size: 12px; line-height: 1.5; }
+.notif-empty strong { color: #1d241a; font-size: 13px; }
+.notif-item { border: 1px solid #eee8dc; border-left: 3px solid #cfc7b8; border-radius: 10px; margin: 6px 2px; padding: 9px 10px 10px; background: #fff; }
+.notif-item.notif-success { border-left-color: #3f7d2e; }
+.notif-item.notif-warning { border-left-color: #c58a12; background: #fffdf4; }
+.notif-item.notif-error { border-left-color: #b23b3b; background: #fffafa; }
+.notif-item.notif-info { border-left-color: #3f6f7d; }
+.notif-item-head { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.notif-item-head strong { flex: 1; min-width: 0; font-size: 12px; line-height: 1.35; }
+.notif-dot { width: 7px; height: 7px; border-radius: 999px; background: #9b9382; flex: none; }
+.notif-dot.success { background: #3f7d2e; }
+.notif-dot.warning { background: #c58a12; }
+.notif-dot.error { background: #b23b3b; }
+.notif-dot.info { background: #3f6f7d; }
+.notif-time { color: #9b9382; font-size: 9px; font-variant-numeric: tabular-nums; flex: none; }
+.notif-x { border: 0; background: transparent; color: #a49b89; cursor: pointer; display: inline-flex; padding: 2px; border-radius: 5px; }
+.notif-x:hover { background: #f4efe4; color: #1d241a; }
+.notif-body {
+  margin: 7px 0 0; white-space: pre-wrap; font-family: inherit;
+  font-size: 11px; line-height: 1.55; color: #4f5647; max-height: 150px; overflow: auto;
+}
+.notif-action { margin-top: 8px; }
+.notif-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 12px; border-top: 1px solid #eee8dc; background: #fbf8f1;
+}
+
+/* ── Core memory (locked) ───────────────────────────────────────────────── */
+.core-memory { margin-top: 10px; border: 1px solid #d9e6cd; background: #f7fbf2; border-radius: 10px; padding: 11px 13px; }
+.core-memory-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 900; letter-spacing: .09em; color: #2f5d1e; }
+.core-memory-rules {
+  margin: 8px 0; padding: 10px 12px; max-height: 170px; overflow: auto;
+  background: #fff; border: 1px solid #e2ead8; border-radius: 8px;
+  white-space: pre-wrap; font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px; line-height: 1.5; color: #3f473b;
+}
+.core-memory-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.core-lessons { margin-top: 10px; border-top: 1px dashed #d9e6cd; padding-top: 8px; }
+.core-lessons-title { font-size: 10px; font-weight: 900; letter-spacing: .08em; color: #6b7264; margin-bottom: 6px; }
+.core-lesson { display: grid; grid-template-columns: 70px 1fr; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid #edf3e7; font-size: 11px; line-height: 1.4; }
+.core-lesson:last-child { border-bottom: 0; }
+.core-lesson-kind { color: #8a8373; text-transform: uppercase; font-size: 9px; letter-spacing: .06em; }
+.core-lesson .dim { grid-column: 2; color: #6b7264; }
+
+/* ── Automation ─────────────────────────────────────────────────────────── */
+.automation-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
+.automation-preset {
+  text-align: left; border: 1px solid #e2ded3; background: #fffdfa; border-radius: 10px;
+  padding: 10px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 3px;
+  color: #1d241a; font-family: inherit;
+}
+.automation-preset:hover { border-color: #a8b896; background: #f8fbf3; }
+.automation-preset.on { border-color: #9dc383; background: #f3faed; }
+.automation-preset-name { font-size: 12px; font-weight: 800; }
+.automation-preset-cron { font-size: 9px; letter-spacing: .08em; color: #3f7d2e; font-weight: 800; }
+.automation-preset-desc { font-size: 10px; line-height: 1.45; color: #6b7264; }
+.automation-actions { display: flex; gap: 4px; }
+
+/* ── Inbox gate inside spam check ───────────────────────────────────────── */
+.inbox-gate { margin-top: 10px; border: 1px solid #e2ded3; border-radius: 10px; padding: 10px 12px; background: #fffdfa; }
+.inbox-gate-head { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.inbox-grade { font-size: 9px; font-weight: 900; letter-spacing: .08em; padding: 3px 7px; border-radius: 999px; background: #f1eee6; color: #6b6656; }
+.inbox-grade.ok { background: #e8f3dd; color: #2f5d1e; }
+.inbox-grade.good { background: #eef5e6; color: #3f6b2a; }
+.inbox-grade.warn { background: #fbf0d5; color: #8a5a08; }
+.inbox-grade.bad { background: #fdecec; color: #b91c1c; }
+.inbox-blockers { margin-top: 7px; color: #b23b3b; font-size: 11px; line-height: 1.5; }
+.inbox-warnings { margin-top: 5px; color: #8a5a08; font-size: 11px; line-height: 1.5; }
+.inbox-checks { margin-top: 7px; display: grid; gap: 2px; max-height: 170px; overflow: auto; }
+.inbox-check { font-size: 10px; line-height: 1.45; color: #4f5647; }
+.inbox-check.ok span:first-child { color: #3f7d2e; }
+.inbox-check.bad span:first-child { color: #b23b3b; }
+
+/* ── DKIM gate ──────────────────────────────────────────────────────────── */
+.dkim-gate-overlay { z-index: 1100; }
+.dkim-gate { max-width: 560px; background: #fffdfa; color: #1d241a; border: 1px solid #e6d9c2; }
+.dkim-gate-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dkim-gate-title { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 900; letter-spacing: .06em; color: #8a4a12; }
+.dkim-gate-lede { margin: 10px 0 12px; font-size: 13px; line-height: 1.6; color: #4f473b; }
+.dkim-gate-steps { display: flex; flex-direction: column; gap: 7px; border: 1px solid #eee2cf; background: #fdf8ef; border-radius: 9px; padding: 10px 12px; }
+.dkim-gate-steps div { display: flex; gap: 9px; font-size: 12px; line-height: 1.5; color: #3f473b; }
+.dkim-gate-steps span { font-size: 9px; font-weight: 900; color: #a06659; letter-spacing: .08em; padding-top: 3px; }
+.dkim-gate-meta { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 10px; color: #8a8373; }
+.dkim-gate-meta strong { color: #3f473b; }
+
+@media (max-width: 720px) {
+  .notif-panel { top: 52px; right: 8px; left: 8px; width: auto; }
+  .notif-bell-label { display: none; }
+  .automation-presets { grid-template-columns: 1fr; }
+}

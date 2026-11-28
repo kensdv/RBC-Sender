@@ -91,7 +91,8 @@ test('creates previews, queues confirmed recipients, and exports delivery logs',
   const preview = await app.inject({ method: 'POST', url: '/api/preview', headers: authorization, payload: { subject: 'Hello [Firstname]', html: '<p>Hello [Firstname]</p>', text: '' } });
   assert.equal(preview.statusCode, 200);
   assert.match(preview.json().subject, /Alex/);
-  assert.match(preview.json().html, /Unsubscribe/);
+  // The visible footer is optional; the List-Unsubscribe target is always rendered.
+  assert.match(preview.json().unsubscribeUrl, /\/api\/unsubscribe\?/);
   const queued = await app.inject({ method: 'POST', url: `/api/campaigns/${id}/queue`, headers: authorization, payload: {} });
   assert.equal(queued.statusCode, 200);
   assert.equal(queued.json().queued, 1);

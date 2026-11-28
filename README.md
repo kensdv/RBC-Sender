@@ -11,6 +11,11 @@ A self-hosted email sending platform. Fastify + SQLite backend, React dashboard,
 - **Sending rules** — day/time schedule windows in your timezone, rolling hourly/daily caps, warmup ramp
 - **Deliverability tooling** — open pixel + click tracking, link cloaking (google.com or your own redirect base), preheader injection, HTML randomization, spam-word bypass, base64 subject/from-name encoding, custom headers, DKIM signing, List-Unsubscribe headers
 - **Dashboard** — KPIs, campaign progress, engine status, live DNS deliverability checks (SPF / DKIM / DMARC / PTR / port 25), recent suppressions
+- **Inbox gate** — a pre-send score for subject, spam lexicon, text/image balance, links, personalisation, plain-text twin, opt-out, DKIM and audience; hard blockers stop the queue
+- **Rubicon AI core memory** — a server-owned constitution plus lessons learned from this sender's campaigns, bounces and errors. Read-only in the panel, never edited by hand
+- **Smart notifications** — the bell replaces the AI button: a one-time grand audit, auto suggestions, and live activity for sends, SMTP tests, imports, sorts, opens, clicks, dead SMTP and bounces. Soft chime with an on/off switch; per-item X and clear-all
+- **Automation** — cron on this server, no outside service: daily audit, SMTP health sweep, bounce sweep, weekly Telegram report, DKIM guard and list hygiene. Presets install in one click; free-text tasks are translated by the configured AI
+- **Rubicon Telegram reports** — tight, branded operator reports (health index, real numbers, one next action), not generic assistant prose
 
 ## Requirements
 
@@ -186,6 +191,17 @@ openssl rsa -in private.key -pubout -out public.key
 7. Add those TXT records to your DNS (e.g., `mail._domainkey.yourdomain.com`)
 
 Verification order: PTR first (provider), SPF second (DNS), DKIM third (app + DNS).
+
+## Rubicon AI, core memory and automation
+
+The AI is not a blank chat box. Every call receives the **Rubicon Constitution** — the one rule is that a letter is judged by the inbox it reaches, not by how clever it reads — plus everything the machine has learned from this sender's own deliveries.
+
+- **Core memory is locked.** `server/default-ai-rules.js` holds the constitution; `server/ai-core.js` adds learned lessons from campaigns, bounces, dead SMTP and repeated errors. The panel shows it in SETTINGS → AI ASSISTANT but cannot edit it.
+- **The machine learns.** Every completed campaign is compared with the sender's average open rate. Bounce classes, complaint rates, sender failures and repeated send errors become memory. Suggestions are deduplicated so the bell does not repeat itself.
+- **One audit, once.** The first audit is written to notifications exactly once and never re-fired.
+- **Inbox gate.** `POST /api/preflight` (and the spam checker) scores a draft out of 100. Queueing runs the same gate; blockers such as a missing subject, an empty audience or Direct MX without DKIM stop the campaign.
+- **Automation.** `server/automation.js` runs a small five-field cron on this server. Built-in presets: daily audit, SMTP health sweep, bounce sweep, weekly Telegram report, DKIM guard and weekly list hygiene. `ai_tasks` also accepts free-text tasks; the AI resolves names to ids and executes through the same validated API.
+- **Telegram.** Reports use the Rubicon format: `◤ RUBICON · EVENT`, a rule, labelled values, and one next action. No generic assistant voice.
 
 ## First campaign walkthrough
 

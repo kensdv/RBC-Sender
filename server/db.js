@@ -99,6 +99,31 @@ export function openDatabase(path) {
       data_json TEXT NOT NULL DEFAULT '{}'
     );
     CREATE INDEX IF NOT EXISTS activity_log_ts_idx ON activity_log(ts);
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY,
+      source TEXT NOT NULL DEFAULT 'rubicon_ai',
+      kind TEXT NOT NULL DEFAULT 'info',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      tone TEXT NOT NULL DEFAULT 'info',
+      dedupe_key TEXT,
+      action_json TEXT NOT NULL DEFAULT '',
+      read_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS notifications_created_idx ON notifications(created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS notifications_dedupe_idx ON notifications(dedupe_key) WHERE dedupe_key IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS ai_memory (
+      id INTEGER PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      kind TEXT NOT NULL DEFAULT 'lesson',
+      title TEXT NOT NULL,
+      detail TEXT NOT NULL DEFAULT '',
+      weight INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ai_memory_weight_idx ON ai_memory(weight, updated_at);
     CREATE TABLE IF NOT EXISTS send_settings (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       send_mode TEXT NOT NULL DEFAULT 'smtp',
@@ -281,6 +306,19 @@ export function openDatabase(path) {
   ];
   const fixModel = db.prepare("UPDATE send_settings SET ai_model = ? WHERE ai_model IN (?, ?) AND ai_endpoint LIKE '%' || ? || '%'");
   for (const [deadA, deadB, live, host] of staleModels) fixModel.run(live, deadA, deadB, host);
+  // Automation grew from one-shot AI tasks into cron tasks with named presets.
+  const taskCols = new Set(db.prepare('PRAGMA table_info(ai_tasks)').all().map((c) => c.name));
+  const ensureTaskColumn = (name, ddl) => {
+    if (!taskCols.has(name)) db.exec(`ALTER TABLE ai_tasks ADD COLUMN ${ddl}`);
+  };
+  ensureTaskColumn('name', "name TEXT NOT NULL DEFAULT ''");
+  ensureTaskColumn('cron', "cron TEXT NOT NULL DEFAULT ''");
+  ensureTaskColumn('preset', "preset TEXT NOT NULL DEFAULT ''");
+  ensureTaskColumn('enabled', 'enabled INTEGER NOT NULL DEFAULT 1');
+  ensureTaskColumn('last_run_at', "last_run_at TEXT NOT NULL DEFAULT ''");
+  ensureTaskColumn('run_count', 'run_count INTEGER NOT NULL DEFAULT 0');
+  // Older task rows have no cron; their run_at + repeat still drive them.
+
   const campaignCols = new Set(db.prepare('PRAGMA table_info(campaigns)').all().map((c) => c.name));
   if (!campaignCols.has('preheader')) db.exec("ALTER TABLE campaigns ADD COLUMN preheader TEXT NOT NULL DEFAULT ''");
   if (!campaignCols.has('attachments_json')) db.exec("ALTER TABLE campaigns ADD COLUMN attachments_json TEXT NOT NULL DEFAULT '[]'");
