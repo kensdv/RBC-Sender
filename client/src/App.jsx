@@ -140,6 +140,7 @@ export default function App() {
   const [state, setState] = useState(null);
   const [netInfo, setNetInfo] = useState(null);
   const [netInfoLoading, setNetInfoLoading] = useState(false);
+  const [ipRevealed, setIpRevealed] = useState(false);
   const [tgToken, setTgToken] = useState('');
   const [tgChat, setTgChat] = useState('');
   const [tab, setTab] = useState('dashboard');
@@ -1517,10 +1518,10 @@ export default function App() {
                   const r = await api(token, '/api/update/check');
                   setVersionInfo({ version: r.version, commit: r.local });
                   if (!r.upToDate && r.remote) setUpdateInfo(r);
-                  else showNotice(`Up to date — ${String(r.local || '').slice(0, 7)}`);
+                  else showNotice('Up to date.');
                 } catch { showNotice('Update check failed.'); }
               }}>
-                v{versionInfo.version}{versionInfo.commit ? ` · ${versionInfo.commit.slice(0, 7)}` : ''} ↻
+                v{versionInfo.version}
               </div>
             )}
           </div>
@@ -1576,9 +1577,16 @@ export default function App() {
           </div>
           <div className="sb-net-row">
             <span className="stat-lbl">IP</span>
-            <button className="sb-ip" title="Click to copy — use for SMTP relay / IP whitelists" aria-label="Copy server public IP"
-              onClick={() => { if (netInfo?.publicIp) { navigator.clipboard.writeText(netInfo.publicIp); showNotice('IP copied.'); } }}>
-              {netInfo?.publicIp || '…'}
+            <button className={`sb-ip ${ipRevealed ? 'revealed' : ''}`}
+              title={ipRevealed ? 'Click to copy — use for SMTP relay / IP whitelists' : 'Tap to reveal the public IP'}
+              aria-label={ipRevealed ? 'Copy server public IP' : 'Reveal server public IP'}
+              onClick={() => {
+                if (!netInfo?.publicIp) return;
+                if (!ipRevealed) { setIpRevealed(true); return; }
+                navigator.clipboard.writeText(netInfo.publicIp);
+                showNotice('IP copied.');
+              }}>
+              {!netInfo?.publicIp ? '…' : (ipRevealed ? netInfo.publicIp : '••••••••••')}
             </button>
           </div>
           <div className="sb-net-row">
@@ -1593,7 +1601,7 @@ export default function App() {
           {!['direct', 'socks5'].includes(sendMode) && (
             <div className="sb-net-hint">port 25 not used in {sendMode.toUpperCase()} mode</div>
           )}
-          <div className="sb-net-hint">click IP to copy · whitelist this egress IP for relay</div>
+          <div className="sb-net-hint">tap IP to reveal · tap again to copy · whitelist this egress IP for relay</div>
         </div>
       </aside>
 

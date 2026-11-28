@@ -567,6 +567,13 @@ function unsubscribePage(message, action = '') {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Subscription preferences</title><style>body{font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;background:#0b1020;color:#e5eaf5}button{background:#2563eb;color:white;border:0;border-radius:8px;padding:12px 18px;cursor:pointer}a{color:#93c5fd}</style></head><body><h1>Subscription preferences</h1><p>${escapeHtml(message)}</p>${action ? `<form method="post" action="${escapeHtml(action)}"><button type="submit">Unsubscribe</button></form>` : ''}</body></html>`;
 }
 
+// Public complaint page, warm paper to match the suite. A GET only shows the
+// button; the POST records the complaint so link scanners cannot suppress a
+// whole list by prefetching the URL.
+function reportSpamPage(message, action = '') {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report spam</title><style>body{font:16px system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:12vh auto;padding:28px;background:#faf6f0;color:#2b1c13}main{background:#fffdfa;border:1px solid #e6d3c8;border-radius:14px;padding:28px;box-shadow:0 18px 50px rgba(43,28,19,.08)}h1{font-size:22px;margin:0 0 10px;color:#7a4433}p{line-height:1.6;color:#4f473b}button{background:#a06659;color:#fffdfa;border:0;border-radius:8px;padding:12px 20px;font-weight:700;cursor:pointer}button:hover{background:#8a5548}</style></head><body><main><h1>Report spam</h1><p>${escapeHtml(message)}</p>${action ? `<form method="post" action="${escapeHtml(action)}"><button type="submit">Report as spam</button></form>` : ''}</main></body></html>`;
+}
+
 export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
   const emit = emitFn || createEmitter({ db, config });
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test', bodyLimit: 4 * 1024 * 1024 });
@@ -575,7 +582,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
   });
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?', 1)[0];
-    const publicPath = path === '/api/health' || path === '/api/version' || path === '/api/unsubscribe' || path === '/api/webhooks/bounce' || path === '/api/engine/gmail/callback' || path === '/api/engine/graph/callback' || path === '/api/go' || path.startsWith('/api/track/');
+    const publicPath = path === '/api/health' || path === '/api/version' || path === '/api/unsubscribe' || path === '/api/report-spam' || path === '/api/webhooks/bounce' || path === '/api/engine/gmail/callback' || path === '/api/engine/graph/callback' || path === '/api/go' || path.startsWith('/api/track/');
     if (path.startsWith('/api/') && !publicPath) {
       const authorization = request.headers.authorization || '';
       const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -3504,6 +3511,25 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nSTANDING RUL
     suppress(address, 'Unsubscribed by recipient', 'unsubscribe');
     emit('unsubscribe', { email: address });
     return reply.type('text/html').send(unsubscribePage(`${address} has been unsubscribed.`));
+  });
+
+  app.get('/api/report-spam', async (request, reply) => {
+    const address = email(request.query?.email);
+    if (!tokensEqual(request.query?.token, unsubscribeToken(address, config.unsubscribeSecret))) fail('Invalid report token', 403);
+    const action = `/api/report-spam?email=${encodeURIComponent(address)}&token=${encodeURIComponent(request.query.token)}`;
+    return reply.type('text/html').send(reportSpamPage(`Report ${address} as spam? They will be removed from future sends.`, action));
+  });
+
+  app.post('/api/report-spam', async (request, reply) => {
+    const address = email(request.query?.email);
+    if (!tokensEqual(request.query?.token, unsubscribeToken(address, config.unsubscribeSecret))) fail('Invalid report token', 403);
+    const reason = 'Reported as spam by recipient';
+    suppress(address, reason, 'complaint');
+    emit('bounce', {
+      email: address, reason, kind: 'complaint',
+      classification: 'complaint', suppressionAction: 'auto_suppressed',
+    });
+    return reply.type('text/html').send(reportSpamPage(`${address} was reported as spam and will not receive more mail from this sender.`));
   });
 
   // ── Version / Auto-update ──

@@ -130,7 +130,7 @@ export function createFakerData() {
   };
 }
 
-export function createPlaceholderContext({ recipient, subject = '', totalRecipients = 0, unsubscribeUrl = '', now = new Date(), randomId = '', redirectUrl = '' }) {
+export function createPlaceholderContext({ recipient, subject = '', totalRecipients = 0, unsubscribeUrl = '', reportSpamUrl = '', now = new Date(), randomId = '', redirectUrl = '' }) {
   const email = recipient.email || '';
   const [localPart = '', domainPart = ''] = email.split('@');
   const firstName = recipient.firstName || '';
@@ -158,6 +158,7 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
     company: recipient.company || '',
     domain: domainPart,
     unsubscribe_url: unsubscribeUrl,
+    report_spam_url: reportSpamUrl,
     date: dateStr,
     time: timeStr,
     random_id: randomId,
@@ -171,7 +172,7 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
     ['Name', fullName], ['Company', values.company], ['~ID~', String(recipient.id || '')],
     ['~SUBJECT~', subject], ['EMail_LocalPart', localPart], ['EMail_DomainPart', domainPart],
     ['EMail_DomainPartNoTLD', domainNoTld], ['Mail_Empfänger_Anzahl', String(totalRecipients)],
-    ['AbmeldeLink', unsubscribeUrl], ['Datum_kurz', dateStr],
+    ['AbmeldeLink', unsubscribeUrl], ['ReportSpamLink', reportSpamUrl], ['Datum_kurz', dateStr],
     ['Datum_lang', now.toLocaleDateString('en-US', { dateStyle: 'full' })],
     ['Uhrzeit_kurz', timeStr], ['Uhrzeit_lang', now.toLocaleTimeString('en-US')],
   ]);
@@ -197,6 +198,8 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
     '++rbc_smtp_user++': localPart,
     '++rbc_date++': dateStr,
     '++rbc_time++': timeStr,
+    '++rbc_unsubscribe++': unsubscribeUrl,
+    '++rbc_report_spam++': reportSpamUrl,
     '++rbc_year++': String(new Date().getFullYear()),
     '++rbc_id++': randNum(8),
     '++rbc_short++': redirectUrl || '',

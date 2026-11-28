@@ -120,6 +120,25 @@ test('GET shows unsubscribe confirmation and POST suppresses the recipient', asy
   assert.equal(state.json().bounces[0].kind, 'unsubscribe');
 });
 
+test('GET shows report-spam confirmation and POST records a complaint', async (t) => {
+  const { app, config } = await fixture(t);
+  await importRecipient(app);
+  const address = 'alex@example.com';
+  const tokenValue = unsubscribeToken(address, config.unsubscribeSecret);
+  const url = `/api/report-spam?email=${encodeURIComponent(address)}&token=${encodeURIComponent(tokenValue)}`;
+  const get = await app.inject({ method: 'GET', url });
+  assert.equal(get.statusCode, 200);
+  assert.match(get.body, /Report as spam/);
+  let recipients = await recipientList(app);
+  assert.equal(recipients[0].suppressed, false);
+  const post = await app.inject({ method: 'POST', url, headers: { 'content-type': 'application/x-www-form-urlencoded' }, payload: 'report=1' });
+  assert.equal(post.statusCode, 200);
+  recipients = await recipientList(app);
+  assert.equal(recipients[0].suppressed, true);
+  const state = await app.inject({ method: 'GET', url: '/api/state', headers: authorization });
+  assert.equal(state.json().bounces[0].kind, 'complaint');
+});
+
 test('dashboard rates count bounces and complaints separately from unsubscribes', async (t) => {
   const { app, db } = await fixture(t);
   await importRecipient(app);

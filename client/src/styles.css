@@ -625,9 +625,11 @@ code {
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 6px; }
 .login-wordmark { font-family: var(--mono); font-weight: 800; font-size: 24px; letter-spacing: .2em; color: var(--txt); text-shadow: 0 0 18px rgba(52,211,153,0.25); }
 .login-wordmark span { display: block; font-size: 12px; letter-spacing: .55em; color: var(--cyan); text-align: center; margin-top: 2px; text-shadow: 0 0 10px rgba(0,255,255,0.4); }
-.sb-wordmark { font-family: var(--mono); font-weight: 900; font-size: 19px; letter-spacing: .1em; color: var(--txt); line-height: 1.05; text-shadow: 0 0 12px rgba(52,211,153,0.3); }
-.sb-wordmark span { display: block; font-size: 12px; letter-spacing: .42em; color: var(--cyan); margin-top: 4px; text-shadow: 0 0 8px rgba(0,255,255,0.25); }
-.sb-ver { font-family: var(--mono); font-size: 12px; color: var(--txt-dim); letter-spacing: .08em; margin-top: 4px; opacity: .7; }
+.sb-wordmark { font-family: var(--mono); font-weight: 800; font-size: 16px; letter-spacing: .06em; color: var(--txt); line-height: 1.05; text-shadow: 0 0 12px rgba(52,211,153,0.3); }
+.sb-wordmark span { display: block; font-size: 8px; font-weight: 700; letter-spacing: .24em; color: var(--cyan); margin-top: 3px; text-shadow: 0 0 8px rgba(0,255,255,0.25); }
+.sb-ver { font-family: var(--mono); font-size: 11px; color: var(--txt-dim); letter-spacing: .08em; margin-top: 4px; opacity: .7; }
+.sb-ver:hover { opacity: 1; }
+.sb-ip.revealed { letter-spacing: 0; }
 
 /* ── CONSOLE (live event feed) ── */
 .console {

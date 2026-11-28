@@ -1436,6 +1436,14 @@ export function createMailer({ db, config }) {
     return `${config.publicBaseUrl}/api/unsubscribe?email=${encodeURIComponent(normalized)}&token=${encodeURIComponent(token)}`;
   }
 
+  // Public complaint route. Same token as unsubscribe, different endpoint, so a
+  // recipient can flag the message as spam without opening a mailbox.
+  function reportSpamUrl(email) {
+    const normalized = email.toLowerCase();
+    const token = unsubscribeToken(normalized, config.unsubscribeSecret);
+    return `${config.publicBaseUrl}/api/report-spam?email=${encodeURIComponent(normalized)}&token=${encodeURIComponent(token)}`;
+  }
+
   function trackPixel(campaignId, email) {
     const normalized = email.toLowerCase();
     const token = unsubscribeToken(normalized, config.unsubscribeSecret);
@@ -1491,12 +1499,14 @@ export function createMailer({ db, config }) {
 
   function render({ campaign, recipient, totalRecipients, settings }) {
     const url = unsubscribeUrl(recipient.email);
+    const reportUrl = reportSpamUrl(recipient.email);
     const linkPool = (settings.redirectUrl || '').split('\n').map((s) => s.trim()).filter(Boolean);
     const context = createPlaceholderContext({
       recipient,
       subject: campaign.subject,
       totalRecipients,
       unsubscribeUrl: url,
+      reportSpamUrl: reportUrl,
       randomId: randomUUID(),
       redirectUrl: linkPool.length ? pickRandom(linkPool) : '',
     });
@@ -1534,15 +1544,29 @@ export function createMailer({ db, config }) {
     const pixel = settings.trackOpens
       ? `<img src="${escapeHtml(trackPixel(cid, recipient.email))}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0">`
       : '';
-    // Optional operator disclaimer. The visible unsubscribe footer is not
-    // injected into letters; List-Unsubscribe headers still handle opt-out.
-    const disclaimerHtml = settings.disclaimerText
-      ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#5f5f5f">${renderTemplate(settings.disclaimerText, context, 'html')}</div>`
+    // Optional operator disclaimer. The report phrase becomes a live complaint
+    // link and every footer carries a visible unsubscribe link. List-Unsubscribe
+    // headers still provide the mailbox-level one-click path.
+    const linkStyle = 'color:#a06659;text-decoration:underline';
+    let disclaimerHtml = settings.disclaimerText
+      ? renderTemplate(settings.disclaimerText, context, 'html')
       : '';
+    if (disclaimerHtml) {
+      let hasReport = false;
+      disclaimerHtml = disclaimerHtml.replace(/Click here to report this email as spam\.?/i, (m) => {
+        hasReport = true;
+        return `<a href="${escapeHtml(reportUrl)}" style="${linkStyle}">${m}</a>`;
+      });
+      if (!hasReport) disclaimerHtml += ` &middot; <a href="${escapeHtml(reportUrl)}" style="${linkStyle}">Report spam</a>`;
+      if (!/unsubscribe|abmelden/i.test(disclaimerHtml)) {
+        disclaimerHtml += ` &middot; <a href="${escapeHtml(url)}" style="${linkStyle}">Unsubscribe</a>`;
+      }
+      disclaimerHtml = `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#5f5f5f">${disclaimerHtml}</div>`;
+    }
     const html = renderedHtml.trim() ? renderedHtml + pixel + disclaimerHtml : undefined;
 
     const disclaimerText = settings.disclaimerText
-      ? `\n\n--\n${renderTemplate(settings.disclaimerText, context, 'text')}`
+      ? `\n\n--\n${renderTemplate(settings.disclaimerText, context, 'text')}\nUnsubscribe: ${url}\nReport spam: ${reportUrl}`
       : '';
     let renderedText = campaign.text ? renderTemplate(campaign.text, context, 'text') : htmlToText(renderedHtml);
     if (settings.spamBypass) renderedText = spamBypassText(renderedText);
