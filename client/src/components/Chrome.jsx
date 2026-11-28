@@ -119,18 +119,30 @@ function ChromosomeBackground() {
 }
 
 function RbcLogo({ size = 44 }) {
+  // Rubicon mark: crimson paper fold, navy spine, blue lower leg.
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="rbcg" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#A06659" /><stop offset="0.55" stopColor="#CE9C58" /><stop offset="1" stopColor="#3EB221" />
+        <linearGradient id="rbcRed" x1="10" y1="4" x2="56" y2="40" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#D21B3C" />
+          <stop offset="0.55" stopColor="#A30F2E" />
+          <stop offset="1" stopColor="#6D0A23" />
+        </linearGradient>
+        <linearGradient id="rbcNavy" x1="12" y1="18" x2="54" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#102A5E" />
+          <stop offset="0.55" stopColor="#0B1B42" />
+          <stop offset="1" stopColor="#071129" />
+        </linearGradient>
+        <linearGradient id="rbcBlue" x1="24" y1="40" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#2A63C7" />
+          <stop offset="1" stopColor="#12356F" />
         </linearGradient>
       </defs>
-      <path d="M24 2 42 12v24L24 46 6 36V12L24 2Z" fill="url(#rbcg)" />
-      <path d="M14 20.5 24 27l10-6.5V32a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2v-11.5Z" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="m14 20.5 10 6.5 10-6.5-10-6.5-10 6.5Z" fill="#ffffff" />
-      <circle cx="36" cy="12" r="3.4" fill="#ffffff" />
-      <circle cx="36" cy="12" r="2" fill="#3EB221" />
+      <path d="M10 6h27c14 0 22 8 20 19-2 9-10 14-20 14h-1l19 19H42L27 41h-3v17H10V6Z" fill="url(#rbcNavy)" />
+      <path d="M10 6h27c14 0 22 8 20 19-2 9-10 14-20 14H24V22L10 6Z" fill="url(#rbcRed)" />
+      <path d="M10 6 37 32H24V18L10 6Z" fill="#FFF8F2" opacity=".96" />
+      <path d="M24 41h14l16 17H38L24 41Z" fill="url(#rbcBlue)" />
+      <path d="M10 6h13v13L10 6Z" fill="#FFF8F2" opacity=".55" />
     </svg>
   );
 }

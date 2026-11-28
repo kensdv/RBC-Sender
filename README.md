@@ -5,6 +5,7 @@ A self-hosted email sending platform. Fastify + SQLite backend, React dashboard,
 ## Features
 
 - **Compose** — HTML / paste / block editor / plain-text bodies, 25 built-in letter templates, full placeholder system (`++rbc_*++`, `[Firstname]`, `[AbmeldeLink]`, …), attachments (eml/docx/pdf/ics auto-generated from the letter), live desktop/mobile preview
+- **Visual editor** — full-screen Thunderbird-style message wireframe: parse the real HTML, select and drag blocks, edit text in place, style blocks, add buttons/links, save assets and edit any block with AI. Every change writes real HTML, so the live preview is the final render
 - **Recipients** — CSV import with column mapping, consent confirmation, suppression list, per-recipient custom fields
 - **Engines** — authenticated SMTP, direct MX (port 25), open relay, SOCKS/HTTP proxy, Microsoft Graph API, Gmail API with one-click OAuth connect
 - **SMTP pool** — multiple accounts with round-robin rotation, per-account rate limits, cooldowns and failover

@@ -1330,7 +1330,7 @@ export default function App() {
             <button className="btn-primary" type="submit">Open workspace</button>
           </form>
           {notice && <p className="login-err">ERROR {notice}</p>}
-          <p className="login-made">made with ?? @fuckmonad</p>
+          <p className="login-made">made by @fuckmonad</p>
         </div>
       </div>
       </>
@@ -2279,7 +2279,7 @@ export default function App() {
                     )}
 
                     {visualEditorOpen && (
-                      <VisualEditor draft={draft} updateDraft={updateDraft} token={token} assets={assets} setAssets={setAssets} />
+                      <VisualEditor draft={draft} updateDraft={updateDraft} token={token} assets={assets} setAssets={setAssets} onClose={() => setVisualEditorOpen(false)} />
                     )}
 
                   </div>

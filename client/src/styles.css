@@ -3312,3 +3312,255 @@ body {
   background: #f6ece6; border: 1px solid #e6d3c8;
   color: #7a4433; font-size: 9px; font-weight: 800; letter-spacing: .08em;
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Visual editor 2 — Thunderbird-style message wireframe + real HTML canvas.
+   ══════════════════════════════════════════════════════════════════════════ */
+.ve2 {
+  border: 1px solid #e6d3c8;
+  border-radius: 12px;
+  background: #fffdfa;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.ve2 .ve-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px;
+  background: linear-gradient(135deg, #fffdf9 0%, #fbf5ee 100%);
+  border-bottom: 1px solid #eee3d8;
+}
+.ve-toolbar-left { display: flex; flex-direction: column; gap: 1px; }
+.ve-title { font-size: 11px; font-weight: 900; letter-spacing: .16em; color: #7a4433; }
+.ve-sub { font-size: 10px; color: #8a7a6a; }
+.ve-toolbar-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+.ve2-layout {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr) 235px;
+  min-height: 520px;
+}
+.ve-wire, .ve-props {
+  background: #fbf7f1;
+  padding: 10px 9px;
+  overflow: auto;
+  max-height: 640px;
+}
+.ve-wire { border-right: 1px solid #eee3d8; }
+.ve-props { border-left: 1px solid #eee3d8; }
+.ve-panel-title {
+  font-size: 9px; font-weight: 900; letter-spacing: .14em; color: #8a7a6a;
+  margin: 10px 2px 6px;
+}
+.ve-panel-title:first-child { margin-top: 2px; }
+.ve-wire-list { display: flex; flex-direction: column; gap: 3px; }
+.ve-wire-item {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; text-align: left; cursor: pointer;
+  border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: #3f473b;
+  padding: 6px 6px; font: inherit; font-size: 11px;
+}
+.ve-wire-item:hover { background: #fffdfa; border-color: #e6d3c8; }
+.ve-wire-item.on { background: #fffdfa; border-color: #a06659; box-shadow: inset 3px 0 0 #a06659; }
+.ve-grip { color: #b3a394; flex: none; }
+.ve-wire-tag {
+  flex: none; font-size: 8px; font-weight: 900; letter-spacing: .06em;
+  color: #a06659; background: #f6ece6; border: 1px solid #e6d3c8;
+  border-radius: 4px; padding: 1px 4px; text-transform: uppercase;
+}
+.ve-wire-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ve-wire-empty { font-size: 10px; line-height: 1.5; color: #9a8d80; padding: 6px 4px; }
+.ve-insert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ve-insert {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid #e6d3c8; border-radius: 6px; background: #fffdfa;
+  color: #4f473b; font: inherit; font-size: 9px; font-weight: 700;
+  padding: 6px 7px; cursor: pointer; text-align: left;
+}
+.ve-insert:hover { border-color: #a06659; color: #7a4433; background: #fdf8f3; }
+.ve-selected-card {
+  border: 1px solid #e6d3c8; border-radius: 8px; background: #fffdfa;
+  padding: 8px;
+}
+.ve-selected-tag { font-size: 9px; font-weight: 900; color: #a06659; text-transform: uppercase; letter-spacing: .08em; }
+.ve-selected-copy { margin: 4px 0 7px; font-size: 10px; line-height: 1.45; color: #4f473b; max-height: 54px; overflow: auto; }
+.ve-move-row { display: flex; gap: 4px; flex-wrap: wrap; }
+
+.ve2-canvas { min-width: 0; background: #f4efe7; display: flex; flex-direction: column; }
+.ve-format-bar {
+  display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+  padding: 6px 9px; border-bottom: 1px solid #e6d3c8; background: #fffdfa;
+}
+.ve-fmt {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 27px; height: 27px; border: 1px solid transparent; border-radius: 6px;
+  background: transparent; color: #5f5348; cursor: pointer;
+}
+.ve-fmt:hover { background: #f6ece6; border-color: #e6d3c8; color: #7a4433; }
+.ve-fmt-sep { width: 1px; height: 18px; background: #eee3d8; margin: 0 4px; }
+.ve-ai-toggle {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid #e6d3c8; background: #fffdfa; color: #7a4433;
+  border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 10px; font-weight: 800; cursor: pointer;
+}
+.ve-ai-toggle:hover, .ve-ai-toggle.on { background: #f6ece6; border-color: #a06659; }
+.ve-ai-row { display: flex; gap: 6px; padding: 7px 9px; background: #fdf8f3; border-bottom: 1px solid #eee3d8; }
+.ve-ai-row .w-input { flex: 1; font-size: 11px; padding: 7px 9px; }
+.ve-ai-row .btn-primary { padding: 7px 12px; font-size: 10px; }
+.ve-canvas-hint {
+  display: flex; align-items: center; gap: 6px;
+  padding: 6px 10px; font-size: 10px; color: #8a7a6a;
+  border-bottom: 1px solid #eee3d8; background: #fbf7f1;
+}
+.ve-paper {
+  margin: 12px auto; width: min(100% - 24px, 720px);
+  background: #fffdfa; border: 1px solid #e6d3c8; border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(43, 28, 19, .08);
+  overflow: auto; max-height: 560px;
+}
+.ve-paper.mobile { width: 390px; max-width: calc(100% - 24px); }
+.ve-html {
+  min-height: 340px; padding: 18px;
+  outline: none; font-family: Arial, Helvetica, sans-serif;
+  color: #2b1c13;
+}
+.ve-html:focus { box-shadow: inset 0 0 0 2px rgba(160, 102, 89, .18); }
+.ve-live-block { position: relative; border-radius: 4px; transition: box-shadow .12s ease; }
+.ve-live-block:hover { box-shadow: 0 0 0 1px rgba(160, 102, 89, .45); }
+.ve-live-block.ve-live-selected { box-shadow: 0 0 0 2px #a06659; background: rgba(246, 236, 230, .28); }
+.ve-live-block a { cursor: pointer; }
+.ve-html img { max-width: 100%; height: auto; }
+
+.ve-props-form { display: flex; flex-direction: column; gap: 5px; }
+.ve-props-form .field-label { margin: 4px 0 0; }
+.ve-props-form .w-input, .ve-props-form .w-select { font-size: 11px; padding: 7px 8px; }
+.ve-props-tag { font-size: 10px; font-weight: 800; color: #7a4433; text-transform: uppercase; letter-spacing: .08em; }
+.ve-props-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.ve-props-note { font-size: 9px; line-height: 1.5; color: #9a8d80; margin-top: 8px; border-top: 1px dashed #e6d3c8; padding-top: 7px; }
+.ve-asset-panel2 { margin-top: 10px; border-top: 1px solid #e6d3c8; padding-top: 8px; }
+.ve-assets-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; margin-bottom: 6px; }
+.ve-asset2 {
+  display: flex; align-items: center; gap: 7px; text-align: left;
+  border: 1px solid #e6d3c8; background: #fffdfa; border-radius: 6px;
+  padding: 4px; color: #4f473b; font: inherit; font-size: 10px; cursor: pointer;
+}
+.ve-asset2 img { width: 30px; height: 30px; object-fit: cover; border-radius: 4px; }
+.ve-asset2:hover { border-color: #a06659; }
+.ve-asset-panel2 .w-input { font-size: 10px; padding: 6px 7px; margin-bottom: 4px; }
+
+@media (max-width: 1180px) {
+  .ve2-layout { grid-template-columns: 185px minmax(0, 1fr); }
+  .ve-props { grid-column: 1 / -1; border-left: 0; border-top: 1px solid #eee3d8; max-height: none; }
+}
+@media (max-width: 760px) {
+  .ve2-layout { grid-template-columns: 1fr; }
+  .ve-wire { border-right: 0; border-bottom: 1px solid #eee3d8; max-height: 220px; }
+  .ve-paper { width: calc(100% - 16px); }
+}
+
+
+/* ── Rubicon identity: crimson/navy mark + clean horizontal wordmark ─────── */
+:root[data-theme='light'] .login-wrap {
+  background:
+    radial-gradient(900px 500px at 78% -10%, rgba(210, 27, 60, .06), transparent 60%),
+    radial-gradient(720px 440px at 8% 110%, rgba(16, 42, 94, .06), transparent 60%),
+    #ffffff;
+}
+:root[data-theme='light'] .login-box {
+  background: rgba(255, 255, 255, .96);
+  border-color: #e8e2da;
+  box-shadow: 0 30px 90px rgba(10, 21, 7, .10);
+  max-width: 520px;
+  border-radius: 18px;
+}
+:root[data-theme='light'] .login-brand {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-bottom: 12px;
+}
+:root[data-theme='light'] .login-wordmark {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 34px;
+  line-height: .95;
+  letter-spacing: .015em;
+  color: #0b1f4b;
+  text-align: left;
+  text-shadow: none;
+}
+:root[data-theme='light'] .login-wordmark span {
+  display: block;
+  margin-top: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .34em;
+  color: #6b7280;
+  text-align: left;
+  text-shadow: none;
+}
+:root[data-theme='light'] .login-sub {
+  color: #6b7280;
+  border-top-color: #eee8e0;
+  letter-spacing: .22em;
+}
+:root[data-theme='light'] .login-made { color: #8a7a6a; text-shadow: none; font-weight: 600; }
+:root[data-theme='light'] .login-err { color: #b91c1c; background: #fdf2f2; border-color: #f3c9c9; }
+
+:root[data-theme='light'] .sb-wordmark {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: .015em;
+  color: #0b1f4b;
+  text-shadow: none;
+}
+:root[data-theme='light'] .sb-wordmark span {
+  color: #6b7280;
+  font-weight: 700;
+  letter-spacing: .22em;
+  font-size: 8px;
+  text-shadow: none;
+}
+:root[data-theme='light'] .sidebar-brand svg { filter: drop-shadow(0 2px 5px rgba(16, 42, 94, .16)); }
+
+@media (max-width: 560px) {
+  :root[data-theme='light'] .login-brand { flex-direction: column; gap: 10px; }
+  :root[data-theme='light'] .login-wordmark { text-align: center; font-size: 28px; }
+  :root[data-theme='light'] .login-wordmark span { text-align: center; }
+}
+
+
+/* The visual editor is a workspace, not a card in a card. */
+.visual-editor.ve2 {
+  position: fixed;
+  inset: 56px 18px 18px;
+  z-index: 860;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fffdfa;
+  border: 1px solid #e6d3c8;
+  border-radius: 14px;
+  box-shadow: 0 30px 90px rgba(43, 28, 19, .24);
+}
+.visual-editor.ve2 .ve2-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  grid-template-columns: 240px minmax(0, 1fr) 270px;
+}
+.visual-editor.ve2 .ve-wire,
+.visual-editor.ve2 .ve-props { max-height: none; }
+.visual-editor.ve2 .ve-paper { max-height: calc(100vh - 245px); }
+.visual-editor.ve2 .ve-html { min-height: 420px; }
+@media (max-width: 1180px) {
+  .visual-editor.ve2 { inset: 52px 10px 10px; }
+  .visual-editor.ve2 .ve2-layout { grid-template-columns: 200px minmax(0, 1fr); }
+  .visual-editor.ve2 .ve-props { grid-column: 1 / -1; max-height: 220px; }
+}
+@media (max-width: 760px) {
+  .visual-editor.ve2 { inset: 48px 6px 6px; }
+  .visual-editor.ve2 .ve2-layout { grid-template-columns: 1fr; }
+  .visual-editor.ve2 .ve-wire { max-height: 200px; }
+  .visual-editor.ve2 .ve-paper { max-height: calc(100vh - 360px); }
+}
