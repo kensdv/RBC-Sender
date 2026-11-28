@@ -15,7 +15,7 @@ A self-hosted email sending platform. Fastify + SQLite backend, React dashboard,
 - **Documents** — real vector PDFs (embedded page layout, clickable URI button, metadata, multi-page flow) plus TXT/CSV/HTML/ICS. Presets include invoice, statement, notice, quote, receipt, agreement, report, calendar invite, ACH notice, payment options and direct deposit. PDF preview shows the final page; ICS preview shows the recipient's calendar card.
 - **Inbox gate** — a pre-send score for subject, spam lexicon, text/image balance, links, personalisation, plain-text twin, opt-out, DKIM and audience; hard blockers stop the queue
 - **Rubicon AI core memory** — a server-owned constitution plus lessons learned from this sender's campaigns, bounces and errors. Read-only in the panel, never edited by hand
-- **Smart notifications** — the bell replaces the AI button: a one-time grand audit, auto suggestions, and live activity for sends, SMTP tests, imports, sorts, opens, clicks, dead SMTP and bounces. Soft chime with an on/off switch; per-item X and clear-all
+- **Smart notifications** - a notification bar at the top left replaces the AI button: a one-time grand audit, auto suggestions, and live activity for sends, SMTP tests, imports, sorts, opens, clicks, dead SMTP and bounces. Soft chime with an on/off switch; per-item X and clear-all
 - **Automation** — cron on this server, no outside service: daily audit, SMTP health sweep, bounce sweep, weekly Telegram report, DKIM guard and list hygiene. Presets install in one click; free-text tasks are translated by the configured AI
 - **Rubicon Telegram reports** — tight, branded operator reports (health index, real numbers, one next action), not generic assistant prose
 

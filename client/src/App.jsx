@@ -1341,6 +1341,8 @@ export default function App() {
   const sendMode = settings.sendMode || 'smtp';
   const aiReady = Boolean(settings.aiEndpoint && settings.aiKey);
   const pagedRecip = recipRows;
+  const latestNotif = [...notifications].sort((a, b) => b.id - a.id)[0] || null;
+  const notifTime = (n) => new Date(n.createdAt).toLocaleTimeString('en-GB', { hour12: false });
 
   // Send only what changed; the server keeps every other field as it was.
   function saveRecipField(r, patch) {
@@ -1629,9 +1631,15 @@ export default function App() {
               <span>{primaryAction.label}</span>
             </button>
           )}
+        </div>
+
+        {/* Notification bar: the Rubicon AI feed lives at the top left, not
+            behind a small icon. One click opens the full panel. */}
+        <div className={`notif-bar${notifUnread ? ' has-unread' : ''}`}>
           <button
-            className={`topbar-ai notif-bell${notifUnread ? ' has-unread' : ''}`}
-            title="Notifications from Rubicon AI"
+            type="button"
+            className="notif-bar-main"
+            title="Open notifications from Rubicon AI"
             aria-label="Open notifications from Rubicon AI"
             onClick={() => {
               setNotifOpen((open) => !open);
@@ -1639,9 +1647,23 @@ export default function App() {
             }}
           >
             <Bell size={15} />
-            <span className="notif-bell-label">Rubicon AI</span>
+            <span className="notif-bar-copy">
+              <strong>Notifications from Rubicon AI</strong>
+              <span>
+                {latestNotif
+                  ? `${latestNotif.title} · ${notifTime(latestNotif)}`
+                  : 'Watching sends, opens, clicks, bounces and sender health.'}
+              </span>
+            </span>
             {notifUnread > 0 && <span className="notif-count">{notifUnread > 99 ? '99+' : notifUnread}</span>}
           </button>
+          <div className="notif-bar-actions">
+            <button type="button" className="notif-icon-btn" title={soundOn ? 'Sound on' : 'Sound off'} aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'} onClick={toggleSound}>
+              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            </button>
+            <button type="button" className="notif-icon-btn" title="Mark all read" aria-label="Mark all read" onClick={markAllNotifications}><CheckCheck size={14} /></button>
+            <button type="button" className="notif-icon-btn" title="Clear all notifications" aria-label="Clear all notifications" onClick={clearNotifications}><X size={14} /></button>
+          </div>
         </div>
 
         {notifOpen && (
