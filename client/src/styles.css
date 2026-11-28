@@ -1659,24 +1659,27 @@ details.help-sec[open] summary::before { content: 'v '; }
 :root[data-theme='obsidian'] .theme-toggle { color: var(--yellow) !important; }
 
 /* ── CAMPAIGN SETUP — pre-flight deck ── */
-.setup-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.setup-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .setup-step {
-  display: flex; align-items: center; gap: 10px;
-  background: rgba(52,211,153,0.03); border: 1px solid rgba(52,211,153,0.14);
-  border-radius: 6px; padding: 12px 14px;
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center; gap: 12px;
+  background: #fbfaf7; border: 1px solid #e5e2d9;
+  border-radius: 10px; padding: 12px 14px;
 }
-.setup-step.ok { border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.06); }
-.setup-step:not(.ok) { border-color: rgba(245,166,35,0.35); }
+.setup-step.ok { border-color: #d9e3cc; background: #f7faf2; }
+.setup-step:not(.ok) { border-color: #ecd8a8; background: #fffaf0; }
 .setup-check {
-  flex: 0 0 26px; height: 26px; border-radius: 50%;
+  flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  font-weight: 900; font-size: 12px;
-  background: rgba(245,166,35,0.12); color: var(--yellow); border: 1px solid var(--yellow);
+  font-weight: 800; font-size: 13px;
+  background: #fdf1d6; color: #8a5a00; border: 1px solid #e3c98c;
 }
-.setup-step.ok .setup-check { background: var(--green); color: #03180b; border-color: var(--green); box-shadow: 0 0 12px rgba(52,211,153,0.5); }
+.setup-step.ok .setup-check { background: #e8f3dd; color: #2f5d1e; border-color: #b9d49e; }
 .setup-body { flex: 1; min-width: 0; }
-.setup-lbl { display: block; font-size: 12px; font-weight: 900; letter-spacing: .16em; color: var(--green); }
-.setup-val { display: block; font-size: 12px; color: var(--txt-dim); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-lbl { display: block; font-size: 13px; font-weight: 700; letter-spacing: .01em; color: #2b1c13; }
+.setup-val { display: block; font-size: 13px; line-height: 1.45; color: #4f574a; margin-top: 2px; white-space: normal; overflow-wrap: anywhere; }
+.setup-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.setup-action { min-height: 32px; padding: 6px 12px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .setup-step .btn-xs { flex-shrink: 0; }
 
 .setup-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; border-top: 1px solid rgba(52,211,153,0.12); padding-top: 14px; }
@@ -2802,5 +2805,98 @@ body {
   .ai-bot { right: 14px; bottom: 14px; }
   .ai-bot-figure { width: 54px; height: 54px; }
   .ai-bot-bubble { display: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   READABILITY PASS — explicit light-surface type, no blur or glow
+   Every screen sits on a white/paper surface. Text is dark, sharp
+   and never inherits the old dark-theme glow.
+   ═══════════════════════════════════════════════════════════════ */
+:root[data-theme='light'] {
+  --txt: #12160f;
+  --txt-dim: #4b5347;
+  --border: #e2ded3;
+  --border2: #cfc8ba;
+  --glass-bg: #fbfaf7;
+  --glass-border: 1px solid #e2ded3;
+  --glass-shadow: 0 8px 24px rgba(10, 21, 7, 0.06);
+}
+:root[data-theme='light'] body,
+:root[data-theme='light'] button,
+:root[data-theme='light'] input,
+:root[data-theme='light'] select,
+:root[data-theme='light'] textarea {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:root[data-theme='light'] body { font-size: 13px; line-height: 1.5; }
+:root[data-theme='light'] * { text-shadow: none !important; }
+:root[data-theme='light'] *,
+:root[data-theme='light'] *::before,
+:root[data-theme='light'] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme='light'] body {
+  background: #f7f6f1;
+}
+:root[data-theme='light'] .content { background: #f7f6f1; }
+:root[data-theme='light'] .sidebar,
+:root[data-theme='light'] .topbar { background: #fbfaf7; }
+:root[data-theme='light'] .topbar { border-bottom: 1px solid var(--border); }
+
+/* Strong secondary text on white — nothing below 4.5:1 */
+:root[data-theme='light'] .dim,
+:root[data-theme='light'] .stat-lbl,
+:root[data-theme='light'] .kpi-lbl,
+:root[data-theme='light'] .field-label,
+:root[data-theme='light'] .w-table th,
+:root[data-theme='light'] .sender-status,
+:root[data-theme='light'] .dash-clock-tz,
+:root[data-theme='light'] .sb-sub,
+:root[data-theme='light'] .sb-ver,
+:root[data-theme='light'] .pager-info,
+:root[data-theme='light'] .sb-net-hint,
+:root[data-theme='light'] .sb-net-title,
+:root[data-theme='light'] .dash-health .dim,
+:root[data-theme='light'] .pane-head span .dim,
+:root[data-theme='light'] .preview-empty,
+:root[data-theme='light'] .login-sub { color: #4b5347 !important; }
+:root[data-theme='light'] .dim-txt,
+:root[data-theme='light'] .setup-val,
+:root[data-theme='light'] .engine-row,
+:root[data-theme='light'] .dash-start-copy,
+:root[data-theme='light'] .sender-health-row { color: #3f473b !important; }
+
+/* Type scale: readable at a glance, not micro-print */
+:root[data-theme='light'] .dim-txt,
+:root[data-theme='light'] .setup-val { font-size: 13px; line-height: 1.5; }
+:root[data-theme='light'] .field-label { font-size: 11px; letter-spacing: .05em; color: #4b5347; }
+:root[data-theme='light'] .w-input::placeholder,
+:root[data-theme='light'] .w-textarea::placeholder,
+:root[data-theme='light'] .w-select::placeholder { color: #6b7264; opacity: 1; }
+:root[data-theme='light'] .kpi-lbl,
+:root[data-theme='light'] .stat-lbl { color: #3f473b; }
+:root[data-theme='light'] .w-table { font-size: 13px; }
+:root[data-theme='light'] .w-table th { font-size: 11px; letter-spacing: .04em; }
+:root[data-theme='light'] .w-table td { color: #1d241a; }
+:root[data-theme='light'] .btn-xs { font-size: 11.5px; min-height: 27px; }
+:root[data-theme='light'] .btn-sm { font-size: 12.5px; min-height: 32px; }
+:root[data-theme='light'] .pane-head span,
+:root[data-theme='light'] .cfg-block-title { color: #12160f; }
+:root[data-theme='light'] .setup-lbl { color: #2b1c13; }
+
+/* Clear focus ring everywhere */
+:root[data-theme='light'] :focus-visible {
+  outline: 2px solid #8a5a3f;
+  outline-offset: 2px;
+}
+:root[data-theme='light'] .preview-frame { background: #ffffff; }
+
+/* Stack setup actions cleanly on narrow screens */
+@media (max-width: 720px) {
+  .setup-step { grid-template-columns: 28px minmax(0, 1fr); }
+  .setup-actions { grid-column: 2; justify-content: flex-start; }
 }
 

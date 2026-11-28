@@ -1536,11 +1536,20 @@ export function createMailer({ db, config }) {
       : '';
     // Disclaimer block (appended before unsubscribe footer)
     const disclaimerHtml = settings.disclaimerText
-      ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-family:Arial,sans-serif;font-size:11px;color:#888">${renderTemplate(settings.disclaimerText, context, 'html')}</div>`
+      ? `<div style="margin-top:24px;padding-top:12px;border-top:1px solid #ddd;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.55;color:#5f5f5f">${renderTemplate(settings.disclaimerText, context, 'html')}</div>`
       : '';
-    const html = renderedHtml.trim()
-      ? renderedHtml + pixel + disclaimerHtml + `<hr><p style="font-family:Arial,sans-serif;font-size:12px;color:#666"><a href="${escapeHtml(url)}">Unsubscribe</a></p>`
-      : undefined;
+    // The unsubscribe control is its own full-width block, so it always sits
+    // below the letter — never beside it inside a flex or table layout.
+    const footerHtml = `<div style="display:block;width:100%;flex:0 0 100%;align-self:stretch;clear:both;margin:28px 0 0;padding:18px 0 4px;border-top:1px solid #e3e3e3;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#555;text-align:center">
+      <span style="display:block;margin-bottom:9px">You are receiving this email because you opted in.</span>
+      <a href="${escapeHtml(url)}" style="display:inline-block;padding:9px 18px;border:1px solid #d0d0d0;border-radius:6px;background:#ffffff;color:#444;text-decoration:none;font-weight:600">Unsubscribe</a>
+    </div>`;
+    let html;
+    if (renderedHtml.trim()) {
+      // Wrap the letter in a block container, then place the footer after it.
+      // A letter that is itself a flex row can no longer pull the footer beside it.
+      html = `<div style="display:block;width:100%;max-width:100%">${renderedHtml}${pixel}${disclaimerHtml}</div>${footerHtml}`;
+    }
 
     const disclaimerText = settings.disclaimerText
       ? `\n\n--\n${renderTemplate(settings.disclaimerText, context, 'text')}`

@@ -4208,41 +4208,49 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className={`setup-step ${canQueue ? 'ok' : ''}`}>
                         <span className="setup-check">{canQueue ? '✓' : '!'}</span>
                         <div className="setup-body">
-                          <span className="setup-lbl">1 · LETTER</span>
-                          <span className="setup-val">{draft.subject?.trim() ? `"${draft.subject.trim().slice(0, 60)}"` : draft.name || 'no subject — draft incomplete'}</span>
+                          <span className="setup-lbl">1 · Letter</span>
+                          <span className="setup-val">{draft.subject?.trim() ? `“${draft.subject.trim().slice(0, 80)}”` : draft.name || 'No subject yet — the draft is incomplete.'}</span>
                         </div>
-                        <button className="btn-xs" onClick={() => setTab('compose')}>LETTER</button>
+                        <div className="setup-actions">
+                          <button className="btn-sm setup-action" onClick={() => setTab('compose')}>Edit letter</button>
+                        </div>
                       </div>
                       <div className={`setup-step ${state.confirmed > 0 ? 'ok' : ''}`}>
                         <span className="setup-check">{state.confirmed > 0 ? '✓' : '!'}</span>
                         <div className="setup-body">
-                          <span className="setup-lbl">2 · AUDIENCE</span>
-                          <span className="setup-val">{state.confirmed} confirmed contacts{(draft.providers || []).length ? ` · targeted: ${(draft.providers || []).join(', ')}` : ' · all providers'}</span>
+                          <span className="setup-lbl">2 · Audience</span>
+                          <span className="setup-val">{state.confirmed} confirmed contact{state.confirmed === 1 ? '' : 's'}{(draft.providers || []).length ? ` · targeted: ${(draft.providers || []).join(', ')}` : ' · all providers'}</span>
                         </div>
-                        <button className="btn-xs" onClick={() => setTab('recipients')}>CONTACTS</button>
-                        <button className="btn-xs" onClick={() => setTab('sorter')}>SORTER</button>
+                        <div className="setup-actions">
+                          <button className="btn-sm setup-action" onClick={() => setTab('recipients')}>Contacts</button>
+                          <button className="btn-sm setup-action" onClick={() => setTab('sorter')}>Clean list</button>
+                        </div>
                       </div>
                       <div className={`setup-step ${engineReady ? 'ok' : ''}`}>
                         <span className="setup-check">{engineReady ? '✓' : '!'}</span>
                         <div className="setup-body">
-                          <span className="setup-lbl">3 · ENGINE</span>
+                          <span className="setup-lbl">3 · Engine</span>
                           <span className="setup-val">{engineReady ? `${sendMode.toUpperCase()} ready${sendMode === 'smtp' && state.smtpAccounts?.length ? ` · ${state.smtpAccounts.length} pool accounts` : ''}` : `${sendMode.toUpperCase()} not configured — ${engineHint}`}</span>
                         </div>
-                        <button className="btn-xs" onClick={() => setTab('delivery')}>SETTINGS</button>
+                        <div className="setup-actions">
+                          <button className="btn-sm setup-action" onClick={() => setTab('delivery')}>Engine settings</button>
+                        </div>
                       </div>
                       <div className="setup-step ok">
                         <span className="setup-check">✓</span>
                         <div className="setup-body">
-                          <span className="setup-lbl">4 · WINDOW</span>
-                          <span className="setup-val">{settings.scheduleEnabled === false ? '24/7 — always on' : `${(settings.sendDays || []).length ? (settings.sendDays || []).map((d) => DAY_LABELS[d] || d).join('/') : 'daily'} ${fmtMin(settings.sendFromMin)}–${fmtMin(settings.sendToMin)} ${settings.timezone || 'UTC'}`}</span>
+                          <span className="setup-lbl">4 · Send window</span>
+                          <span className="setup-val">{settings.scheduleEnabled === false ? '24/7 — always on' : `${(settings.sendDays || []).length ? (settings.sendDays || []).map((d) => DAY_LABELS[d] || d).join('/') : 'Daily'} ${fmtMin(settings.sendFromMin)}–${fmtMin(settings.sendToMin)} ${settings.timezone || 'UTC'}`}</span>
                         </div>
-                        {settings.scheduleEnabled === false
-                          ? <button className="btn-xs" onClick={() => setTab('schedule')}>WINDOW</button>
-                          : <button className="btn-xs" disabled={busy} onClick={() => run(async () => {
-                              const next = { ...settings, scheduleEnabled: false };
-                              await api(token, '/api/settings', { method: 'PUT', body: next });
-                              setSettings(next); showNotice('Send window OFF — queue sends 24/7.'); await refresh();
-                            })}>24/7</button>}
+                        <div className="setup-actions">
+                          {settings.scheduleEnabled === false
+                            ? <button className="btn-sm setup-action" onClick={() => setTab('schedule')}>Send window</button>
+                            : <button className="btn-sm setup-action" disabled={busy} onClick={() => run(async () => {
+                                const next = { ...settings, scheduleEnabled: false };
+                                await api(token, '/api/settings', { method: 'PUT', body: next });
+                                setSettings(next); showNotice('Send window OFF — queue sends 24/7.'); await refresh();
+                              })}>Send 24/7</button>}
+                        </div>
                       </div>
                     </div>
                     <div className="setup-deck">
