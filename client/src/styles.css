@@ -3608,3 +3608,48 @@ body {
   .notif-bar-copy strong { font-size: 10px; }
   .notif-panel { top: 108px; left: 10px; right: 10px; width: auto; }
 }
+
+
+/* ── Visual editor palette: same paper, ink and clay as the suite ──────── */
+.visual-editor.ve2 {
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--txt);
+}
+.ve2 .ve-toolbar { background: var(--panel); border-bottom-color: var(--border); }
+.ve-title { color: var(--accent-ink); }
+.ve-sub { color: var(--txt-dim); }
+.ve-wire, .ve-props { background: var(--panel2); }
+.ve-wire { border-right-color: var(--border); }
+.ve-props { border-left-color: var(--border); }
+.ve-panel-title { color: var(--txt-dim); }
+.ve-wire-item { color: var(--txt-dim); }
+.ve-wire-item:hover { background: var(--panel); border-color: var(--border); color: var(--txt); }
+.ve-wire-item.on { background: var(--panel); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); color: var(--txt); }
+.ve-grip { color: var(--border2); }
+.ve-wire-tag { color: var(--accent-ink); background: var(--accent-soft); border-color: var(--accent-line); }
+.ve-wire-empty { color: var(--txt-dim); }
+.ve-insert { background: var(--panel); border-color: var(--border); color: var(--txt-dim); }
+.ve-insert:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
+.ve-selected-card { background: var(--panel); border-color: var(--border); }
+.ve-selected-tag { color: var(--accent-ink); }
+.ve-selected-copy { color: var(--txt-dim); }
+.ve2-canvas { background: var(--bg); }
+.ve-format-bar { background: var(--panel); border-bottom-color: var(--border); }
+.ve-fmt { color: var(--txt-dim); }
+.ve-fmt:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-ink); }
+.ve-fmt-sep { background: var(--border); }
+.ve-ai-toggle { background: var(--panel); border-color: var(--border); color: var(--accent-ink); }
+.ve-ai-toggle:hover, .ve-ai-toggle.on { background: var(--accent-soft); border-color: var(--accent); }
+.ve-ai-row { background: var(--panel2); border-bottom-color: var(--border); }
+.ve-canvas-hint { background: var(--panel2); border-bottom-color: var(--border); color: var(--txt-dim); }
+.ve-paper { background: var(--panel); border-color: var(--border); box-shadow: 0 12px 30px rgba(43, 28, 19, .08); }
+.ve-html { color: var(--txt); }
+.ve-html:focus { box-shadow: inset 0 0 0 2px rgba(160, 102, 89, .18); }
+.ve-live-block:hover { box-shadow: 0 0 0 1px rgba(160, 102, 89, .45); }
+.ve-live-block.ve-live-selected { box-shadow: 0 0 0 2px var(--accent); background: rgba(246, 236, 230, .35); }
+.ve-props-tag { color: var(--accent-ink); }
+.ve-props-note { color: var(--txt-dim); border-top-color: var(--border); }
+.ve-asset-panel2 { border-top-color: var(--border); }
+.ve-asset2 { background: var(--panel); border-color: var(--border); color: var(--txt-dim); }
+.ve-asset2:hover { border-color: var(--accent); }

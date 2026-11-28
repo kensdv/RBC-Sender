@@ -4045,11 +4045,10 @@ sudo tail -f /var/log/maillog`}</pre>
                     </div>
                     <div className="core-memory">
                       <div className="core-memory-head">
-                        <span>CORE MEMORY · LOCKED</span>
-                        <span className="dim">server-owned · not editable</span>
+                        <span>CORE MEMORY · INTERNAL</span>
+                        <span className="dim">server-owned · hidden</span>
                       </div>
-                      <p className="dim-txt">The constitution and everything learned from this sender's campaigns, bounces and errors. The panel reads it; the machine owns it. This is the ingredient that makes Rubicon different.</p>
-                      <pre className="core-memory-rules">{(aiCore?.constitution || 'Loading core memory...').slice(0, 2200)}</pre>
+                      <p className="dim-txt">The constitution stays on the server, out of the panel and out of every reply. What the machine learned from this sender's campaigns, bounces and errors is shown below.</p>
                       <div className="core-memory-actions">
                         <button type="button" className="btn-sm" onClick={runBrainNow}>RUN LEARNING</button>
                         <button type="button" className="btn-xs" onClick={loadAiCore}>REFRESH MEMORY</button>
