@@ -232,6 +232,9 @@ export default function App() {
   const notifInit = useRef(false);
   const soundRef = useRef(soundOn);
   const audioRef = useRef(null);
+  // BEST LETTER FOR AUDIENCE rotates: remember every letter already served so
+  // the next hit returns a different one that still fits the task.
+  const pickedLetters = useRef([]);
   const [awPrompt, setAwPrompt] = useState('');
   const [awBusy, setAwBusy] = useState(false);
   const [awResult, setAwResult] = useState(null);
@@ -2127,14 +2130,24 @@ export default function App() {
                             ))}
                           </div>
                           <div className="btn-row" style={{ marginTop: 10 }}>
-                            <button type="button" className="btn-sm" disabled={busy} title="AI picks the strongest letter from the vault for this audience" onClick={() => run(async () => {
-                              const r = await aiApi('/api/ai/pick-letter', { method: 'POST', body: { goal: draft.subject || draft.name, providers: draft.providers || [], lists: draft.lists || [], tiers: draft.tiers || [] } });
+                            <button type="button" className="btn-sm" disabled={busy} title="Picks the strongest letter from the vault for this audience; every hit rotates to a different one" onClick={() => run(async () => {
+                              const r = await aiApi('/api/ai/pick-letter', {
+                                method: 'POST',
+                                body: {
+                                  goal: draft.subject || draft.name,
+                                  providers: draft.providers || [],
+                                  lists: draft.lists || [],
+                                  tiers: draft.tiers || [],
+                                  exclude: pickedLetters.current,
+                                },
+                              });
                               updateDraft('html', r.html);
                               if (r.text) updateDraft('text', r.text);
                               if (r.subject && !draft.subject) updateDraft('subject', r.subject);
                               if (r.preheader && !draft.preheader) updateDraft('preheader', r.preheader);
-                              showNotice(`AI picked "${r.name}" — ${r.why || 'best fit for this audience'}`);
-                            })}>? BEST LETTER FOR AUDIENCE</button>
+                              pickedLetters.current = [...pickedLetters.current, r.name].slice(-120);
+                              showNotice(`Picked "${r.name}" — ${r.why || 'best fit for this audience'}${r.rotated ? ` · ${pickedLetters.current.length} rotated` : ''}`);
+                            })}><Sparkles size={12} /> BEST LETTER FOR AUDIENCE</button>
                           </div>
                         </div>
                       );

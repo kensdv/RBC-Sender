@@ -1224,28 +1224,76 @@ ${html || textBody || '(empty)'}`;
     const row = db.prepare('SELECT ai_endpoint, ai_key_encrypted, ai_model FROM send_settings WHERE id = 1').get() || {};
     const endpoint = row.ai_endpoint || '';
     const aiKey = row.ai_key_encrypted && config ? decryptSecret(row.ai_key_encrypted, config.credentialKey) : '';
-    if (!endpoint || !aiKey) fail('AI endpoint and key must be configured in SETTINGS');
     const saved = db.prepare('SELECT id, name, subject, html FROM campaign_templates ORDER BY created_at DESC LIMIT 40').all();
     const candidates = [
       ...saved.map((t, i) => ({ key: `s${i}`, src: t })),
-      ...EXTRA_TEMPLATES.slice(0, 60).map((t, i) => ({ key: `l${i}`, src: t })),
+      ...EXTRA_TEMPLATES.map((t, i) => ({ key: `l${i}`, src: t })),
     ];
     if (!candidates.length) fail('No letters in the vault to pick from');
-    const meta = candidates.map((c) => ({ key: c.key, name: c.src.label || c.src.name, subject: c.src.subject }));
-    const sys = `You are Rubicon's letter selector. Given a campaign goal and target audience, pick the ONE letter from the vault that fits best — tone, vertical, provider quirks, inbox-safety. Reply with ONLY JSON: {"pick":"<key>","why":"<one line>"}. No prose.`;
-    const user = `GOAL: ${String(body.goal || body.subject || '(untargeted blast)').slice(0, 500)}
-AUDIENCE: providers=${JSON.stringify(body.providers || [])} lists=${JSON.stringify(body.lists || [])} tiers=${JSON.stringify(body.tiers || [])}
+
+    // Rotation: the operator gets a different letter on every hit, not the
+    // same "best" one. The client sends the names already used. If the whole
+    // vault has been used, the cycle resets.
+    const exclude = new Set(
+      (Array.isArray(body.exclude) ? body.exclude : [])
+        .map((x) => String(x || '').trim().slice(0, 200))
+        .filter(Boolean)
+        .slice(-120)
+    );
+    let pool = candidates.filter((c) => !exclude.has(String(c.src.label || c.src.name)));
+    if (!pool.length) pool = candidates;
+
+    const goal = String(body.goal || body.subject || '(untargeted blast)').slice(0, 500);
+    const audience = `providers=${JSON.stringify(body.providers || [])} lists=${JSON.stringify(body.lists || [])} tiers=${JSON.stringify(body.tiers || [])}`;
+    const meta = pool.map((c) => ({ key: c.key, name: c.src.label || c.src.name, subject: c.src.subject }));
+
+    // Deterministic fallback: keyword overlap keeps the rotation relevant even
+    // when the provider is down or the operator has not configured AI.
+    const keywordScore = (src) => {
+      const hay = `${src.label || ''} ${src.subject || ''} ${String(src.html || '').slice(0, 4000)}`.toLowerCase();
+      const words = `${goal} ${audience}`.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+      let score = 0;
+      for (const w of words) if (hay.includes(w)) score += 1;
+      return score;
+    };
+    const fallbackPick = () => [...pool].sort((a, b) => keywordScore(b.src) - keywordScore(a.src))[0] || pool[0];
+
+    let hit = null;
+    let why = '';
+    if (endpoint && aiKey) {
+      try {
+        const sys = `You are Rubicon's letter selector. Given a campaign goal and target audience, pick the ONE letter from the vault that fits best - tone, vertical, provider quirks, inbox-safety. The operator is rotating the vault: never pick a name in AVOID, and choose a different structure or vertical that still fits the task. Reply with ONLY JSON: {"pick":"<key>","why":"<one line>"}. No prose.`;
+        const user = `GOAL: ${goal}
+AUDIENCE: ${audience}
+AVOID (already used): ${JSON.stringify([...exclude])}
 VAULT: ${JSON.stringify(meta)}`;
-    const { content } = await aiChatRequest({
-      endpoint, aiKey, model: row.ai_model, timeoutMs: 60000,
-      messages: [{ role: 'system', content: sys }, { role: 'user', content: user }],
-    });
-    const json = String(content || '').match(/\{[\s\S]*\}/)?.[0];
-    if (!json) fail('Selector returned no JSON');
-    let plan;
-    try { plan = JSON.parse(json); } catch { fail('Selector returned malformed JSON'); }
-    const hit = candidates.find((c) => c.key === plan.pick) || candidates[0];
-    return { name: hit.src.label || hit.src.name, subject: hit.src.subject, preheader: hit.src.preheader || '', html: hit.src.html, text: hit.src.text || '', why: String(plan.why || '').slice(0, 200), pick: hit.key };
+        const { content } = await aiChatRequest({
+          endpoint, aiKey, model: row.ai_model, timeoutMs: 60000,
+          messages: [{ role: 'system', content: sys }, { role: 'user', content: user }],
+        });
+        const json = String(content || '').match(/\{[\s\S]*\}/)?.[0];
+        if (json) {
+          const plan = JSON.parse(json);
+          hit = pool.find((c) => c.key === plan.pick) || null;
+          why = String(plan.why || '').slice(0, 200);
+        }
+      } catch { /* fall through to the deterministic rotation */ }
+    }
+    if (!hit) {
+      hit = fallbackPick();
+      why = 'Best keyword match for this audience.';
+    }
+    return {
+      name: hit.src.label || hit.src.name,
+      subject: hit.src.subject,
+      preheader: hit.src.preheader || '',
+      html: hit.src.html,
+      text: hit.src.text || '',
+      why,
+      pick: hit.key,
+      rotated: exclude.size > 0,
+      remaining: Math.max(0, pool.length - 1),
+    };
   });
 
   // Live model list from the provider — keeps model choice current when providers retire IDs.

@@ -4,7 +4,7 @@ A self-hosted email sending platform. Fastify + SQLite backend, React dashboard,
 
 ## Features
 
-- **Compose** — HTML / paste / block editor / plain-text bodies, 25 built-in letter templates, full placeholder system (`++rbc_*++`, `[Firstname]`, `[AbmeldeLink]`, …), attachments (eml/docx/pdf/ics auto-generated from the letter), live desktop/mobile preview
+- **Compose** - HTML / paste / block editor / plain-text bodies, 90+ email-safe letter templates (25 built-in plus curated imports), full placeholder system (`++rbc_*++`, `[Firstname]`, `[AbmeldeLink]`, …), attachments (eml/docx/pdf/ics auto-generated from the letter), live desktop/mobile preview. **BEST LETTER FOR AUDIENCE** rotates the vault: every hit returns a different letter that still matches the goal and audience
 - **Visual editor** — full-screen Thunderbird-style message wireframe: parse the real HTML, select and drag blocks, edit text in place, style blocks, add buttons/links, save assets and edit any block with AI. Every change writes real HTML, so the live preview is the final render
 - **Recipients** — CSV import with column mapping, consent confirmation, suppression list, per-recipient custom fields
 - **Engines** — authenticated SMTP, direct MX (port 25), open relay, SOCKS/HTTP proxy, Microsoft Graph API, Gmail API with one-click OAuth connect
