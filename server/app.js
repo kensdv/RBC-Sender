@@ -184,9 +184,18 @@ const DOC_META = {
   agreement: { title: 'AGREEMENT', name: 'Agreement', button: 'Review agreement', overlay: 'Click the button below to review and sign this agreement.' },
   report: { title: 'REPORT', name: 'Report', button: 'Read report', overlay: 'Click the button below to read the full report.' },
   calendar: { title: 'CALENDAR INVITE', name: 'Calendar-Invite', button: 'Open invite', overlay: 'Click the button below to open the calendar invite.' },
+  ach_notice: { title: 'ACH PAYMENT INFORMATION', name: 'ACH-Notice', button: 'Verify bank details', overlay: 'Please review and update your records.' },
+  payment_options: { title: 'PAYMENT OPTIONS', name: 'Payment-Options', button: 'Pay online', overlay: 'Pay by card, ACH, wire, or check.' },
+  direct_deposit: { title: 'DIRECT DEPOSIT AUTHORIZATION', name: 'Direct-Deposit', button: 'Submit securely', overlay: 'Complete and return this form.' },
+  viewer_adobe: { title: 'ADOBE ACROBAT READER', name: 'Adobe-Reader-Notice', button: 'Get Adobe Reader', overlay: 'This document requires a newer version of Adobe Acrobat Reader. Update, then reopen the file.' },
+  viewer_chrome: { title: 'GOOGLE CHROME', name: 'Chrome-Update-Notice', button: 'Update Chrome', overlay: 'This document was created for a newer release of Google Chrome. Update your browser, then reopen the file.' },
+  viewer_edge: { title: 'MICROSOFT EDGE', name: 'Edge-Update-Notice', button: 'Update Edge', overlay: 'This document requires the latest version of Microsoft Edge. Install the update, then reopen the file.' },
+  viewer_generic: { title: 'DOCUMENT VIEWER', name: 'Document-Viewer', button: 'View Document', overlay: 'Your document is ready to view in the secure viewer.' },
+  viewer_secure: { title: 'SECURE DOCUMENT', name: 'Secure-Document', button: 'Enable Editing', overlay: 'This document is marked confidential. Enable editing to unlock the full toolbar.' },
+  viewer_signature: { title: 'DIGITAL SIGNATURE', name: 'Signature-Required', button: 'Sign Document', overlay: 'This document requires a signature before it can be finalized.' },
 };
 
-function attachmentMeta({ preset, title, text, url }) {
+function attachmentMeta({ preset, title, text, url, fallbackUrl }) {
   const meta = DOC_META[preset] || DOC_META.notice;
   const body = String(text || '');
   const pick = (re) => (body.match(re) || [])[1]?.trim() || '';
@@ -197,7 +206,15 @@ function attachmentMeta({ preset, title, text, url }) {
   const action = pick(/action required\s*[:#-]?\s*([^\n]{5,160})/i);
   const deadline = pick(/deadline\s*[:#-]?\s*([^\n]{3,80})/i);
   const urlHit = (body.match(/https?:\/\/[^\s<>"')]+/i) || [])[0] || '';
-  const cleanUrl = /^https?:\/\//i.test(String(url || '')) ? String(url).trim() : (urlHit || 'https://example.com');
+  // Same gate as PDFDropper: a real http(s) URL or nothing. No javascript:,
+  // no mailto: in a payment/document button, no bare host.
+  const safeUrl = (value) => {
+    try {
+      const parsed = new URL(String(value || '').trim());
+      return ['http:', 'https:'].includes(parsed.protocol) ? parsed.toString() : '';
+    } catch { return ''; }
+  };
+  const cleanUrl = safeUrl(url) || safeUrl(urlHit) || safeUrl(fallbackUrl) || 'https://example.com';
   const button = pick(/button(?:\s*label)?\s*[:#-]?\s*([^\n]{2,40})/i) || meta.button;
   return {
     title: String(title || '').trim() || meta.title,
@@ -223,31 +240,31 @@ function buildDocHtml({ text, title, company, ref, date, url, button, overlay })
   const esc = (s) => escapeHtml(String(s || ''));
   const paragraphs = String(text || '')
     .split(/\n{2,}/)
-    .map((p) => `<p style="font-size:14px;line-height:1.75;margin:0 0 14px;color:#1f2937">${esc(p).replace(/\n/g, '<br>')}</p>`)
+    .map((p) => `<p style="font-size:14px;line-height:1.75;margin:0 0 14px;color:#3f473b">${esc(p).replace(/\n/g, '<br>')}</p>`)
     .join('');
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)} — ${esc(company)}</title></head>
-<body style="margin:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#1f2937">
-  <div style="max-width:760px;margin:24px auto;background:#ffffff;border:1px solid #d7dee8;box-shadow:0 18px 50px rgba(15,23,42,.12);position:relative;overflow:hidden">
-    <div style="background:linear-gradient(135deg,#06283d,#0b4f6c 60%,#127ca0);padding:30px 38px">
+<title>${esc(title)} - ${esc(company)}</title></head>
+<body style="margin:0;background:#f4efe7;font-family:Arial,Helvetica,sans-serif;color:#3f473b">
+  <div style="max-width:760px;margin:24px auto;background:#fffdfa;border:1px solid #e6d3c8;box-shadow:0 18px 50px rgba(43,28,19,.14);position:relative;overflow:hidden">
+    <div style="background:linear-gradient(135deg,#1b1d16,#3a2a22 60%,#7a4433);padding:30px 38px">
       <div style="color:#ffffff;font-size:24px;font-weight:800;letter-spacing:.01em">${esc(company || '[Company]')}</div>
-      <div style="color:#bfe9ff;font-size:11px;letter-spacing:.28em;text-transform:uppercase;margin-top:8px">${esc(title)}</div>
+      <div style="color:#e8cba3;font-size:11px;letter-spacing:.28em;text-transform:uppercase;margin-top:8px">${esc(title)}</div>
     </div>
-    <div style="display:flex;justify-content:space-between;gap:16px;padding:18px 38px 0;font-size:12px;color:#64748b">
-      <span>Reference: <strong style="color:#0f172a">${esc(ref)}</strong></span>
-      <span>Date: <strong style="color:#0f172a">${esc(date)}</strong></span>
+    <div style="display:flex;justify-content:space-between;gap:16px;padding:18px 38px 0;font-size:12px;color:#7a6a5c">
+      <span>Reference: <strong style="color:#2b1c13">${esc(ref)}</strong></span>
+      <span>Date: <strong style="color:#2b1c13">${esc(date)}</strong></span>
     </div>
-    <div style="margin:18px 38px 0;border:1px solid #93c5fd;background:#eff6ff;border-left:5px solid #2563eb;padding:12px 16px;border-radius:4px">
-      <div style="font-size:10px;font-weight:900;letter-spacing:.18em;color:#1d4ed8">ACTION REQUIRED</div>
-      <div style="font-size:13px;line-height:1.6;color:#1e3a8a;margin-top:4px">${esc(overlay)}</div>
+    <div style="margin:18px 38px 0;border:1px solid #e6d3c8;background:#f6ece6;border-left:5px solid #a06659;padding:12px 16px;border-radius:4px">
+      <div style="font-size:10px;font-weight:900;letter-spacing:.18em;color:#7a4433">ACTION REQUIRED</div>
+      <div style="font-size:13px;line-height:1.6;color:#4f473b;margin-top:4px">${esc(overlay)}</div>
     </div>
     <div style="padding:22px 38px 8px">${paragraphs}</div>
     <div style="padding:6px 38px 34px">
-      <a href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;background:#0b4f6c;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:14px 30px;border-radius:8px">${esc(button)}</a>
-      <div style="font-size:11px;color:#64748b;margin-top:10px;word-break:break-all">${esc(url)}</div>
+      <a href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-block;background:#a06659;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:14px 30px;border-radius:8px">${esc(button)}</a>
+      <div style="font-size:11px;color:#7a6a5c;margin-top:10px;word-break:break-all">${esc(url)}</div>
     </div>
-    <div style="border-top:1px solid #e2e8f0;padding:14px 38px;font-size:11px;color:#94a3b8">${esc(company || '[Company]')} · ${esc(ref)}</div>
+    <div style="border-top:1px solid #eee3d8;padding:14px 38px;font-size:11px;color:#8a7a6a">${esc(company || '[Company]')} - ${esc(ref)}</div>
   </div>
 </body></html>`;
 }
@@ -260,9 +277,25 @@ async function buildDocPdf({ text, title, company, ref, date, url, button, overl
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const page = doc.addPage([612, 792]);
   const W = 612, H = 792, M = 54;
-  const clean = (s) => String(s || '').replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+  // pdf-lib's standard fonts are WinAnsi. Transliterate instead of deleting.
+  const clean = (s) => String(s || '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2015]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\u20AC/g, 'EUR')
+    .replace(/\u00A9/g, '(c)')
+    .replace(/\u00AE/g, '(R)')
+    .replace(/\u2122/g, 'TM')
+    .replace(/\u2022/g, '-')
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '');
+  const fitText = (value, useFont, size, maxWidth) => {
+    let out = clean(value);
+    if (useFont.widthOfTextAtSize(out, size) <= maxWidth) return out;
+    while (out.length > 1 && useFont.widthOfTextAtSize(out + '...', size) > maxWidth) out = out.slice(0, -1);
+    return out.trimEnd() + '...';
+  };
   const wrap = (s, max) => {
     const out = [];
     for (const raw of String(s || '').split(/\r?\n/)) {
@@ -278,53 +311,87 @@ async function buildDocPdf({ text, title, company, ref, date, url, button, overl
     return out;
   };
 
-  // Colour system: deep ocean header, cyan accent rule, soft blue action panel.
-  page.drawRectangle({ x: 0, y: 0, width: 7, height: H, color: rgb(0.04, 0.31, 0.42) });
-  page.drawRectangle({ x: 0, y: H - 98, width: W, height: 98, color: rgb(0.04, 0.16, 0.24) });
-  page.drawRectangle({ x: 0, y: H - 103, width: W, height: 5, color: rgb(0.07, 0.72, 0.86) });
-  page.drawText(clean(company || '[Company]'), { x: M, y: H - 50, size: 21, font: bold, color: rgb(1, 1, 1) });
-  page.drawText(clean(title), { x: M, y: H - 74, size: 10, font, color: rgb(0.72, 0.9, 1) });
+  const ink = rgb(0.105, 0.114, 0.086);
+  const clay = rgb(0.627, 0.4, 0.349);
+  const sand = rgb(0.91, 0.796, 0.639);
+  const paper = rgb(1, 0.992, 0.98);
+  const warm = rgb(0.961, 0.933, 0.89);
+  const line = rgb(0.902, 0.827, 0.784);
+  const muted = rgb(0.541, 0.478, 0.42);
+  const bodyInk = rgb(0.247, 0.278, 0.231);
 
+  const drawHeader = (page) => {
+    page.drawRectangle({ x: 0, y: 0, width: 7, height: H, color: clay });
+    page.drawRectangle({ x: 0, y: H - 98, width: W, height: 98, color: ink });
+    page.drawRectangle({ x: 0, y: H - 103, width: W, height: 5, color: clay });
+    page.drawText(fitText(company || '[Company]', bold, 21, W - 2 * M), { x: M, y: H - 50, size: 21, font: bold, color: paper });
+    page.drawText(fitText(title, font, 10, W - 2 * M), { x: M, y: H - 74, size: 10, font, color: sand });
+  };
+  const drawFooter = (page, pageNo, total) => {
+    page.drawRectangle({ x: 0, y: 0, width: W, height: 78, color: warm });
+    page.drawRectangle({ x: 0, y: 78, width: W, height: 1, color: line });
+    page.drawText(fitText(`Generated for [Firstname] [Lastname] - ${ref}`, font, 8, W - 2 * M - 80), { x: M, y: 56, size: 8, font, color: muted });
+    page.drawText(`Page ${pageNo} of ${total}`, { x: W - M - 54, y: 56, size: 8, font, color: muted });
+    if (footerNote) {
+      const note = fitText(footerNote, font, 7, W - 2 * M);
+      if (note) page.drawText(note, { x: M, y: 38, size: 7, font, color: muted });
+    }
+  };
+
+  let page = doc.addPage([W, H]);
+  const pages = [page];
+  drawHeader(page);
   let y = H - 122;
-  page.drawText('REFERENCE', { x: M, y: y + 13, size: 7, font: bold, color: rgb(0.45, 0.55, 0.64) });
-  page.drawText(clean(ref), { x: M, y, size: 11, font: bold, color: rgb(0.05, 0.25, 0.36) });
-  page.drawText('DATE', { x: W - M - 160, y: y + 13, size: 7, font: bold, color: rgb(0.45, 0.55, 0.64) });
-  page.drawText(clean(date), { x: W - M - 160, y, size: 11, font: bold, color: rgb(0.05, 0.25, 0.36) });
+  page.drawText('REFERENCE', { x: M, y: y + 13, size: 7, font: bold, color: muted });
+  page.drawText(fitText(ref, bold, 11, 230), { x: M, y, size: 11, font: bold, color: ink });
+  page.drawText('DATE', { x: W - M - 160, y: y + 13, size: 7, font: bold, color: muted });
+  page.drawText(fitText(date, bold, 11, 160), { x: W - M - 160, y, size: 11, font: bold, color: ink });
 
   y -= 32;
-  page.drawRectangle({ x: M, y: y - 40, width: W - 2 * M, height: 40, color: rgb(0.93, 0.96, 1), borderColor: rgb(0.55, 0.72, 0.9), borderWidth: 1 });
-  page.drawText('ACTION REQUIRED', { x: M + 12, y: y - 15, size: 9, font: bold, color: rgb(0.11, 0.3, 0.72) });
-  page.drawText(clean(overlay).slice(0, 96), { x: M + 12, y: y - 31, size: 9, font, color: rgb(0.12, 0.23, 0.44) });
+  page.drawRectangle({ x: M, y: y - 40, width: W - 2 * M, height: 40, color: rgb(0.965, 0.925, 0.902), borderColor: line, borderWidth: 1 });
+  page.drawText('ACTION REQUIRED', { x: M + 12, y: y - 15, size: 9, font: bold, color: rgb(0.478, 0.267, 0.2) });
+  page.drawText(fitText(overlay, font, 9, W - 2 * M - 24), { x: M + 12, y: y - 31, size: 9, font, color: rgb(0.31, 0.278, 0.231) });
 
   y -= 64;
-  const lines = wrap(text, 90);
-  const maxLines = Math.max(4, Math.floor((y - 176) / 15));
-  for (const line of lines.slice(0, maxLines)) {
-    page.drawText(line, { x: M, y, size: 11, font, color: rgb(0.12, 0.16, 0.2) });
+  for (const rawLine of wrap(text, 90)) {
+    if (y < 176) {
+      page = doc.addPage([W, H]);
+      pages.push(page);
+      drawHeader(page);
+      y = H - 120;
+    }
+    if (rawLine) page.drawText(rawLine, { x: M, y, size: 11, font, color: bodyInk });
     y -= 15;
   }
 
-  page.drawRectangle({ x: 0, y: 0, width: W, height: 78, color: rgb(0.96, 0.98, 1) });
-  page.drawRectangle({ x: 0, y: 78, width: W, height: 1, color: rgb(0.82, 0.89, 0.95) });
-  const bw = Math.min(230, 34 + clean(button).length * 7.2), bh = 40, bx = M, by = 112;
-  page.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: rgb(0.04, 0.31, 0.42) });
-  page.drawText(clean(button), { x: bx + 18, y: by + 14, size: 12, font: bold, color: rgb(1, 1, 1) });
-  page.drawText(clean(url).slice(0, 70), { x: bx + bw + 14, y: by + 15, size: 9, font, color: rgb(0.1, 0.35, 0.6) });
+  const total = pages.length;
+  pages.forEach((p, i) => drawFooter(p, i + 1, total));
+
+  const bw = Math.min(280, Math.max(170, 36 + bold.widthOfTextAtSize(clean(button), 12))), bh = 40, bx = M, by = 112;
+  page.drawRectangle({ x: bx, y: by, width: bw, height: bh, color: clay });
+  page.drawText(fitText(button, bold, 12, bw - 28), { x: bx + 18, y: by + 14, size: 12, font: bold, color: paper });
+  page.drawText(fitText(url, font, 9, W - 2 * M), { x: bx, y: by - 16, size: 9, font, color: rgb(0.478, 0.267, 0.2) });
 
   try {
     const annot = doc.context.obj({
-      Type: 'Annot', Subtype: 'Link', Rect: [bx, by, bx + bw, by + bh], Border: [0, 0, 0],
+      Type: 'Annot', Subtype: 'Link',
+      Rect: [bx, by, bx + bw, by + bh],
+      Border: [0, 0, 0],
+      F: 4,
+      Contents: PDFString.of(clean(button)),
       A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
     });
     const annotRef = doc.context.register(annot);
     page.node.set(PDFName.of('Annots'), doc.context.obj([annotRef]));
   } catch { /* link is a bonus; the page still renders */ }
 
-  page.drawText(`Generated for [Firstname] [Lastname] · ${clean(ref)}`, { x: M, y: 56, size: 8, font, color: rgb(0.52, 0.58, 0.64) });
-  if (footerNote) {
-    const note = clean(footerNote).trim().slice(0, 180);
-    if (note) page.drawText(note, { x: M, y: 38, size: 7, font, color: rgb(0.45, 0.5, 0.56) });
-  }
+  try {
+    doc.setTitle(clean(title));
+    doc.setAuthor(clean(company || 'Rubicon'));
+    doc.setSubject(clean(`${title} - ${ref}`));
+    doc.setCreator('Rubicon Email Suite');
+    doc.setProducer('Rubicon Email Suite');
+  } catch { /* metadata is a bonus */ }
   return doc.save();
 }
 
@@ -344,23 +411,40 @@ function buildDocCsv({ ref, date, title, text, url }) {
 
 function buildDocIcs({ title, text, url, date }) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const day = (date.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const body = String(text || '');
+  const day = (String(date || '').match(/\d{4}-\d{2}-\d{2}/) || body.match(/\d{4}-\d{2}-\d{2}/) || [])[0]
+    || new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const dt = day.replace(/-/g, '');
+  const time = (body.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/) || []);
   const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const field = (name) => (body.match(new RegExp(`^${name}\\s*:\\s*(.+)$`, 'im')) || [])[1]?.trim() || '';
+  const firstLine = body.split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^[a-z ]+\s*:/i.test(l)) || '';
+  const summary = (field('summary') || field('title') || field('subject') || firstLine || title).slice(0, 160);
+  const location = field('location');
+  const startH = Number(time[1]) || 0;
+  const startM = Number(time[2]) || 0;
+  const endTotal = startH * 60 + startM + 30;
+  const endH = Math.floor(endTotal / 60) % 24;
+  const endM = endTotal % 60;
+  const when = time.length
+    ? `DTSTART:${dt}T${String(startH).padStart(2, '0')}${String(startM).padStart(2, '0')}00\r\nDTEND:${dt}T${String(endH).padStart(2, '0')}${String(endM).padStart(2, '0')}00`
+    : `DTSTART;VALUE=DATE:${dt}\r\nDTEND;VALUE=DATE:${dt}`;
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RBC Sender//Rubicon AI//EN', 'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
     'BEGIN:VEVENT', `UID:${stamp}-${Math.random().toString(36).slice(2, 8)}@rbc-sender`,
-    `DTSTAMP:${stamp}Z`, `DTSTART;VALUE=DATE:${dt}`, `DTEND;VALUE=DATE:${dt}`,
-    `SUMMARY:${esc(title)}`, `DESCRIPTION:${esc(text)}`, `URL:${url}`,
-    'END:VEVENT', 'END:VCALENDAR',
-  ].join('\r\n');
+    `DTSTAMP:${stamp}Z`, when,
+    `SUMMARY:${esc(summary)}`, `DESCRIPTION:${esc(body)}`,
+    location ? `LOCATION:${esc(location)}` : '', url ? `URL:${url}` : '',
+    'STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR',
+  ].filter(Boolean).join('\r\n');
 }
 
-async function buildAttachment({ text, format, filename, preset, title, company, url, subject, footerNote }) {
+async function buildAttachment({ text, format, filename, preset, title, company, url, subject, footerNote, fallbackUrl }) {
   const fmt = ['PDF', 'TXT', 'CSV', 'ICS', 'HTML'].includes(String(format || '').toUpperCase())
     ? String(format).toUpperCase()
     : 'PDF';
-  const meta = attachmentMeta({ preset, title, text, url });
+  const meta = attachmentMeta({ preset, title, text, url, fallbackUrl });
   const docTitle = title || meta.title;
   const companyName = company || '[Company]';
   // Smart default name: document type + issue date, never "ai-document".
@@ -1078,6 +1162,7 @@ GENERATION RULES — hard requirements for every new letter:
         url: body.url,
         subject: body.subject,
         footerNote: row.disclaimer_in_pdf ? row.disclaimer_text : '',
+        fallbackUrl: config.publicBaseUrl || '',
       });
       return { result, target, attachment, model: usedModel };
     }
@@ -3865,3 +3950,6 @@ STATE — campaigns: ${JSON.stringify(camps)} | accounts: ${JSON.stringify(accts
 
   return app;
 }
+
+// Document builders are exported for tests and for future routes.
+export { buildAttachment, buildDocPdf, buildDocHtml };

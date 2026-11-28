@@ -3072,3 +3072,243 @@ body {
   .notif-bell-label { display: none; }
   .automation-presets { grid-template-columns: 1fr; }
 }
+
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ONE POPUP PALETTE — every overlay, dialog, drawer and toast uses the same
+   warm paper + clay/ink gradient as the rest of the suite. This block is last
+   on purpose so it wins over the old hardcoded dark popup skins.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root[data-theme='light'] {
+  --popup-surface: linear-gradient(155deg, #fffdf9 0%, #fbf6ef 56%, #f5eee3 100%);
+  --popup-surface-soft: linear-gradient(180deg, #fffdfa 0%, #fbf7f1 100%);
+  --popup-line: #e6d3c8;
+  --popup-line-soft: #eee3d8;
+  --popup-ink: #2b1c13;
+  --popup-muted: #7a6a5c;
+  --popup-accent: #a06659;
+  --popup-accent-ink: #7a4433;
+  --popup-shadow: 0 28px 80px rgba(43, 28, 19, .20), 0 4px 18px rgba(43, 28, 19, .08);
+}
+:root[data-theme='light'] .dlg-overlay,
+:root[data-theme='light'] .dialog-overlay,
+:root[data-theme='light'] .intro-overlay {
+  background: rgba(43, 28, 19, .38);
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+}
+:root[data-theme='light'] .dlg-card,
+:root[data-theme='light'] .dialog-box,
+:root[data-theme='light'] .intro-card,
+:root[data-theme='light'] .ai-panel,
+:root[data-theme='light'] .chat-panel,
+:root[data-theme='light'] .aw-preview-dlg,
+:root[data-theme='light'] .notif-panel,
+:root[data-theme='light'] .dkim-gate,
+:root[data-theme='light'] .toast {
+  background: var(--popup-surface) !important;
+  border-color: var(--popup-line) !important;
+  color: var(--popup-ink);
+  box-shadow: var(--popup-shadow) !important;
+}
+:root[data-theme='light'] .dlg-title,
+:root[data-theme='light'] .dialog-title,
+:root[data-theme='light'] .ai-panel-head span,
+:root[data-theme='light'] .chat-brand,
+:root[data-theme='light'] .notif-brand,
+:root[data-theme='light'] .dkim-gate-title,
+:root[data-theme='light'] .aw-preview-dlg .dlg-title {
+  color: var(--popup-accent-ink) !important;
+  text-shadow: none !important;
+}
+:root[data-theme='light'] .dlg-msg,
+:root[data-theme='light'] .dialog-msg,
+:root[data-theme='light'] .dkim-gate-lede,
+:root[data-theme='light'] .chat-msg-text,
+:root[data-theme='light'] .notif-body {
+  color: var(--popup-ink) !important;
+}
+:root[data-theme='light'] .dlg-close,
+:root[data-theme='light'] .dialog-close,
+:root[data-theme='light'] .notif-icon-btn {
+  color: var(--popup-muted) !important;
+}
+:root[data-theme='light'] .dlg-close:hover,
+:root[data-theme='light'] .dialog-close:hover,
+:root[data-theme='light'] .notif-icon-btn:hover {
+  color: var(--popup-accent-ink) !important;
+  background: #f4ebe3;
+}
+:root[data-theme='light'] .dlg-head,
+:root[data-theme='light'] .ai-panel-head,
+:root[data-theme='light'] .chat-head,
+:root[data-theme='light'] .chat-foot,
+:root[data-theme='light'] .notif-head,
+:root[data-theme='light'] .notif-foot,
+:root[data-theme='light'] .notif-sub {
+  border-color: var(--popup-line-soft) !important;
+  background: transparent;
+}
+:root[data-theme='light'] .chat-panel {
+  border-left: 1px solid var(--popup-line) !important;
+}
+:root[data-theme='light'] .chat-msg.chat-ai,
+:root[data-theme='light'] .chat-msg.chat-user {
+  background: var(--popup-surface-soft);
+  border: 1px solid var(--popup-line-soft);
+}
+:root[data-theme='light'] .chat-msg.chat-user {
+  background: #f4ebe3;
+  border-color: #e6d3c8;
+}
+:root[data-theme='light'] .chat-model-sel,
+:root[data-theme='light'] .chat-sugg-chip,
+:root[data-theme='light'] .chat-apply {
+  background: #fffdfa;
+  border-color: var(--popup-line);
+  color: var(--popup-ink);
+}
+:root[data-theme='light'] .toast {
+  border-left: 3px solid #7a4433 !important;
+}
+:root[data-theme='light'] .toast-err {
+  border-left-color: #b91c1c !important;
+}
+:root[data-theme='light'] .ai-panel {
+  border: 1px solid var(--popup-line) !important;
+}
+:root[data-theme='light'] .aw-preview-body {
+  background: #f7f1e8;
+  border-color: var(--popup-line);
+}
+:root[data-theme='light'] .aw-preview-frame {
+  background: #fffdfa;
+}
+:root[data-theme='light'] .notif-panel {
+  background: var(--popup-surface) !important;
+}
+:root[data-theme='light'] .notif-item {
+  background: #fffdfa;
+  border-color: var(--popup-line-soft);
+}
+:root[data-theme='light'] .dkim-gate-steps {
+  background: #fbf5ee;
+  border-color: var(--popup-line);
+}
+:root[data-theme='light'] .intro-card {
+  background: var(--popup-surface) !important;
+}
+
+/* PDF preview: the actual page on a paper desk, not a dark iframe */
+.pdf-preview-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 0;
+}
+.pdf-preview-frame {
+  width: 100%;
+  height: 72vh;
+  border: 1px solid var(--popup-line, #e6d3c8);
+  border-radius: 10px;
+  background: #fffdfa;
+  box-shadow: 0 10px 30px rgba(43, 28, 19, .10);
+}
+.pdf-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--popup-muted, #7a6a5c);
+}
+.pdf-preview-bar a {
+  color: var(--popup-accent-ink, #7a4433);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* ICS preview: how the invite lands in a recipient's calendar */
+.ics-preview {
+  display: flex;
+  justify-content: center;
+  padding: 18px 12px 8px;
+  background:
+    radial-gradient(600px 260px at 50% 0%, rgba(160, 102, 89, .10), transparent 70%),
+    #fbf7f1;
+  border-radius: 10px;
+}
+.ics-card {
+  width: min(520px, 100%);
+  background: linear-gradient(165deg, #fffdfa 0%, #fbf5ee 100%);
+  border: 1px solid #e6d3c8;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(43, 28, 19, .14);
+}
+.ics-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(120deg, #1b1d16 0%, #3a2a22 60%, #7a4433 100%);
+  color: #fff8f2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.ics-ribbon span:last-child { color: #e8cba3; }
+.ics-body { padding: 18px 20px 20px; }
+.ics-when {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #f6ece6;
+  border: 1px solid #e6d3c8;
+  border-radius: 10px;
+}
+.ics-date-tile {
+  flex: none;
+  width: 54px;
+  text-align: center;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fffdfa;
+  border: 1px solid #e6d3c8;
+}
+.ics-date-month {
+  background: #a06659;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .12em;
+  padding: 3px 0;
+}
+.ics-date-day { color: #2b1c13; font-size: 22px; font-weight: 800; line-height: 1.25; }
+.ics-when-text { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #4f473b; }
+.ics-when-text strong { color: #2b1c13; font-size: 13px; }
+.ics-title { margin: 14px 0 4px; font-size: 20px; line-height: 1.25; color: #2b1c13; }
+.ics-sub { margin: 0 0 12px; font-size: 12px; color: #7a6a5c; }
+.ics-meta { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 14px; font-size: 12px; color: #4f473b; }
+.ics-meta div { display: flex; gap: 8px; align-items: flex-start; }
+.ics-meta svg { flex: none; color: #a06659; margin-top: 1px; }
+.ics-desc {
+  margin: 12px 0 0; padding: 12px 14px;
+  background: #fffdfa; border: 1px solid #eee3d8; border-radius: 9px;
+  font-size: 12px; line-height: 1.6; color: #4f473b; white-space: pre-wrap;
+}
+.ics-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid #eee3d8;
+  font-size: 11px; color: #7a6a5c;
+}
+.ics-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 9px; border-radius: 999px;
+  background: #f6ece6; border: 1px solid #e6d3c8;
+  color: #7a4433; font-size: 9px; font-weight: 800; letter-spacing: .08em;
+}

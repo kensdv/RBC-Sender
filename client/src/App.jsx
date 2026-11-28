@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles, LogOut, X, Users, Mail, Send, Server, ArrowRight, Filter, CheckCheck, Settings2, CheckCircle2, AlertCircle, Bell, Volume2, VolumeX, Trash2, Play, Pause } from 'lucide-react';
+import { Sparkles, LogOut, X, Users, Mail, Send, Server, ArrowRight, Filter, CheckCheck, Settings2, CheckCircle2, AlertCircle, Bell, Volume2, VolumeX, Trash2, Play, Pause, CalendarDays, MapPin, Clock, ExternalLink } from 'lucide-react';
 import { api } from './api.js';
 import {
   emptyDraft, emptySmtp, emptyAccount, emptySettings,
@@ -46,6 +46,90 @@ function PreviewAttachments({ attachments }) {
           <span className="dim">{Math.round((a.size || 0) / 1024)}KB</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+// ICS is an attachment, but recipients see a calendar card. Preview that card.
+function icsFields(raw) {
+  const unfolded = String(raw || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  const out = {};
+  for (const line of unfolded) {
+    const idx = line.indexOf(':');
+    if (idx < 1) continue;
+    const key = line.slice(0, idx).split(';')[0].toUpperCase();
+    const value = line.slice(idx + 1);
+    if (!(key in out)) out[key] = value;
+  }
+  return out;
+}
+
+function icsDate(value) {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  const m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+  if (!m) {
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  const [, y, mo, da, h = '00', mi = '00', s = '00', z] = m;
+  const d = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(da), Number(h), Number(mi), Number(s)));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function icsText(value) {
+  return String(value || '')
+    .replace(/\\n/gi, '\n')
+    .replace(/\\,/g, ',')
+    .replace(/\\;/g, ';')
+    .replace(/\\\\/g, '\\')
+    .trim();
+}
+
+function IcsPreview({ raw }) {
+  const f = icsFields(raw);
+  const start = icsDate(f.DTSTART);
+  const end = icsDate(f.DTEND);
+  const allDay = /^\d{8}$/.test(String(f.DTSTART || ''));
+  const dateFmt = (d, opts) => d ? d.toLocaleString('en-GB', { ...opts, hour12: false }) : '';
+  const day = start ? start.toLocaleDateString('en-GB', { day: '2-digit' }) : '--';
+  const month = start ? start.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase() : 'EVENT';
+  const when = start
+    ? `${dateFmt(start, allDay ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}${end && !allDay ? ` - ${end.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}` : ''}`
+    : 'Date and time not set';
+  return (
+    <div className="ics-preview">
+      <div className="ics-card">
+        <div className="ics-ribbon">
+          <span>Calendar invite</span>
+          <span>{f.ORGANIZER ? 'From ' + icsText(f.ORGANIZER).replace(/^mailto:/i, '') : 'Rubicon'}</span>
+        </div>
+        <div className="ics-body">
+          <div className="ics-when">
+            <div className="ics-date-tile">
+              <div className="ics-date-month">{month}</div>
+              <div className="ics-date-day">{day}</div>
+            </div>
+            <div className="ics-when-text">
+              <strong>{icsText(f.SUMMARY) || 'Untitled invite'}</strong>
+              <span>{when}</span>
+              {f.LOCATION ? <span>{icsText(f.LOCATION)}</span> : null}
+            </div>
+          </div>
+          <h3 className="ics-title">{icsText(f.SUMMARY) || 'Untitled invite'}</h3>
+          <p className="ics-sub">This is how the invite appears in the recipient's calendar.</p>
+          <div className="ics-meta">
+            <div><Clock size={13} /> <span>{when}</span></div>
+            {f.LOCATION ? <div><MapPin size={13} /> <span>{icsText(f.LOCATION)}</span></div> : null}
+            {f.URL ? <div><ExternalLink size={13} /> <span>{icsText(f.URL)}</span></div> : null}
+          </div>
+          {f.DESCRIPTION ? <div className="ics-desc">{icsText(f.DESCRIPTION)}</div> : null}
+          <div className="ics-foot">
+            <span className="ics-badge"><CalendarDays size={11} /> ICS ATTACHMENT</span>
+            <span>{f.UID ? 'Invite ID ready' : 'Calendar ready'}</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -756,7 +840,43 @@ export default function App() {
       },
       calendar: {
         format: 'ICS', base: `Calendar-Invite-${today}`,
-        prompt: 'Write the details of a 30-minute calendar invite that fits this letter: title, date and time, location or link, and a short agenda. Output plain text lines only — no HTML, no markdown, no commentary.',
+        prompt: 'Write the details of a 30-minute calendar invite that fits this letter: title, date and time, location or link, and a short agenda. Output plain text lines only - no HTML, no markdown, no commentary.',
+      },
+      ach_notice: {
+        format: 'PDF', base: `ACH-Notice-${today}`,
+        prompt: 'Write an ACH payment information notice from [Company] to [Firstname] [Lastname]. Include the effective date, bank name, business/account name, account number, routing number, bank address and a short "please update your records" instruction. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a verify button.',
+      },
+      payment_options: {
+        format: 'PDF', base: `Payment-Options-${today}`,
+        prompt: 'Write a payment options sheet from [Company] to [Firstname] [Lastname]. Include the invoice reference, amount due, due date, then sections for pay online, card, ACH and wire: payee, bank name, ABA/routing, account number, SWIFT, portal URL and contact. Output plain text lines only - no HTML, no markdown, no commentary.',
+      },
+      direct_deposit: {
+        format: 'PDF', base: `Direct-Deposit-${today}`,
+        prompt: 'Write a direct deposit authorization form from [Company] to [Firstname] [Lastname]. Include employee name, employee ID, institution, routing number, account number, account type, effective date and the authorization sentence. Output plain text lines only - no HTML, no markdown, no commentary.',
+      },
+      viewer_adobe: {
+        format: 'PDF', base: `Adobe-Reader-Notice-${today}`,
+        prompt: 'Write a short Adobe Acrobat Reader update notice for [Firstname] [Lastname]. State that the PDF was created with a newer version of Adobe Acrobat Reader and must be reopened after updating. Keep it calm and official. Output plain text only - no HTML, no markdown, no commentary.',
+      },
+      viewer_chrome: {
+        format: 'PDF', base: `Chrome-Update-Notice-${today}`,
+        prompt: 'Write a short Google Chrome update notice for [Firstname] [Lastname]. State that the document was created for a newer release of Chrome and must be reopened after updating. Keep it calm and official. Output plain text only - no HTML, no markdown, no commentary.',
+      },
+      viewer_edge: {
+        format: 'PDF', base: `Edge-Update-Notice-${today}`,
+        prompt: 'Write a short Microsoft Edge update notice for [Firstname] [Lastname]. State that the document requires the latest version of Edge and must be reopened after updating. Keep it calm and official. Output plain text only - no HTML, no markdown, no commentary.',
+      },
+      viewer_generic: {
+        format: 'PDF', base: `Document-Viewer-${today}`,
+        prompt: 'Write a short document-viewer notice for [Firstname] [Lastname]. State that the document is ready to view in the secure viewer and that a copy will be saved to downloads. Output plain text only - no HTML, no markdown, no commentary.',
+      },
+      viewer_secure: {
+        format: 'PDF', base: `Secure-Document-${today}`,
+        prompt: 'Write a short protected-document notice for [Firstname] [Lastname]. State that the document is confidential and that editing must be enabled to unlock the full toolbar. Output plain text only - no HTML, no markdown, no commentary.',
+      },
+      viewer_signature: {
+        format: 'PDF', base: `Signature-Required-${today}`,
+        prompt: 'Write a short signature-required notice for [Firstname] [Lastname]. State that the author requires a digital signature before the document can be finalized and that one signature applies to every page. Output plain text only - no HTML, no markdown, no commentary.',
       },
     };
     const p = presets[kind] || presets.notice;
@@ -773,14 +893,26 @@ export default function App() {
     return new Blob([bytes], { type: a?.contentType || 'application/octet-stream' });
   }
 
+  function attachmentText(a) {
+    try {
+      const bin = atob(String(a?.data || ''));
+      return new TextDecoder('utf-8').decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+    } catch {
+      return atob(String(a?.data || ''));
+    }
+  }
+
   function previewGenerated(a) {
     try {
-      if (a.contentType === 'application/pdf') {
-        setAwPreview({ attachment: a, url: URL.createObjectURL(attachmentBlob(a)) });
-      } else if (a.contentType === 'text/html') {
-        setAwPreview({ attachment: a, html: atob(String(a.data || '')) });
+      const name = String(a?.filename || '').toLowerCase();
+      if (a.contentType === 'application/pdf' || name.endsWith('.pdf')) {
+        setAwPreview({ attachment: a, kind: 'pdf', url: URL.createObjectURL(attachmentBlob(a)) });
+      } else if (a.contentType === 'text/calendar' || name.endsWith('.ics')) {
+        setAwPreview({ attachment: a, kind: 'ics', ics: attachmentText(a) });
+      } else if (a.contentType === 'text/html' || name.endsWith('.html')) {
+        setAwPreview({ attachment: a, kind: 'html', html: attachmentText(a) });
       } else {
-        setAwPreview({ attachment: a, text: atob(String(a.data || '')) });
+        setAwPreview({ attachment: a, kind: 'text', text: attachmentText(a) });
       }
     } catch (err) {
       showNotice(`Preview failed: ${err.message}`, 'err');
@@ -2005,7 +2137,7 @@ export default function App() {
                         const idx = e.target.value === 'random' ? Math.floor(Math.random() * all.length) : Number(e.target.value);
                         const t = all[idx];
                         if (!t || !t.html) { e.target.value = ''; return; }
-                        setDraft({ ...draft, name: draft.name || t.label.replace(/^?\s*/, ''), subject: t.subject || draft.subject, html: stripPageHtml(t.html), text: t.text || draft.text });
+                        setDraft({ ...draft, name: draft.name || t.label.replace(/^\s*/, ''), subject: t.subject || draft.subject, html: stripPageHtml(t.html), text: t.text || draft.text });
                         setBodyMode('paste');
                         e.target.value = '';
                       }}>
@@ -2350,6 +2482,15 @@ export default function App() {
                       <button className="btn-sm" onClick={() => docPreset('agreement')}>AGREEMENT</button>
                       <button className="btn-sm" onClick={() => docPreset('report')}>REPORT</button>
                       <button className="btn-sm" onClick={() => docPreset('calendar')}>CALENDAR</button>
+                      <button className="btn-sm" onClick={() => docPreset('ach_notice')}>ACH NOTICE</button>
+                      <button className="btn-sm" onClick={() => docPreset('payment_options')}>PAYMENT OPTIONS</button>
+                      <button className="btn-sm" onClick={() => docPreset('direct_deposit')}>DIRECT DEPOSIT</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_adobe')}>ADOBE VIEWER</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_chrome')}>CHROME VIEWER</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_edge')}>EDGE VIEWER</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_generic')}>DOC VIEWER</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_secure')}>SECURE VIEW</button>
+                      <button className="btn-sm" onClick={() => docPreset('viewer_signature')}>SIGNATURE</button>
                     </div>
                     <textarea className="ai-prompt-input" rows={4} value={awDocPrompt} onChange={(e) => setAwDocPrompt(e.target.value)}
                       placeholder="Pick a document type above, then adjust the brief. The page builder adds a letterhead, reference block, action overlay and clickable button." />
@@ -2362,7 +2503,9 @@ export default function App() {
                             prompt: `Generate a ${awDocType} file attachment document${awDocName.trim() ? ` named "${awDocName.trim()}"` : ''}: ${awDocPrompt}`,
                             subject: draft.subject, html: draft.html, text: draft.text,
                             format: awDocType, filename: awDocName.trim(), preset: awDocPreset,
-                            url: awDocUrl.trim(), company: '[Company]', title: undefined,
+                            url: awDocUrl.trim(),
+                            company: settings.spoofFromName || settings.directFromName || 'Rubicon',
+                            title: undefined,
                           },
                         });
                         if (res.attachment) setAwAttachment(res.attachment);
@@ -5158,10 +5301,22 @@ client_id:secret:tenant            app creds (no RT)
               <button className="dlg-close" aria-label="Close preview" onClick={closeAwPreview}>?</button>
             </div>
             <div className="aw-preview-body">
-              {awPreview.url ? (
-                <iframe title="Attachment preview" src={awPreview.url} className="aw-preview-frame" />
+              {awPreview.kind === 'pdf' && awPreview.url ? (
+                <div className="pdf-preview-shell">
+                  <div className="pdf-preview-bar">
+                    <span>Final PDF - exactly what the recipient opens</span>
+                    <a href={awPreview.url} target="_blank" rel="noopener">OPEN IN NEW TAB</a>
+                  </div>
+                  <iframe
+                    title="PDF final preview"
+                    src={`${awPreview.url}#toolbar=0&navpanes=0&view=FitH`}
+                    className="pdf-preview-frame"
+                  />
+                </div>
+              ) : awPreview.kind === 'ics' ? (
+                <IcsPreview raw={awPreview.ics} />
               ) : awPreview.html ? (
-                <iframe title="Attachment preview" sandbox="" srcDoc={awPreview.html} className="aw-preview-frame" />
+                <iframe title="HTML preview" sandbox="" srcDoc={fitPreviewDoc(awPreview.html)} className="aw-preview-frame" />
               ) : (
                 <pre className="aw-preview-text">{awPreview.text}</pre>
               )}
