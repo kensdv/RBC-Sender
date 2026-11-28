@@ -2900,3 +2900,51 @@ body {
   .setup-actions { grid-column: 2; justify-content: flex-start; }
 }
 
+/* First-run walkthrough — warm white card, same type as the rest */
+:root[data-theme='light'] .intro-overlay {
+  background: rgba(18, 22, 15, 0.42);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root[data-theme='light'] .intro-card {
+  background: #fffdfa;
+  border: 1px solid #e2ded3;
+  border-radius: 16px;
+  box-shadow: 0 24px 70px rgba(10, 21, 7, 0.18);
+  padding: 34px 30px;
+}
+:root[data-theme='light'] .intro-brand {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  color: #8a5a3f;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .18em;
+}
+:root[data-theme='light'] .intro-step { color: #6b7264; letter-spacing: .08em; }
+:root[data-theme='light'] .intro-title {
+  color: #12160f;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 8px 0 10px;
+}
+:root[data-theme='light'] .intro-desc {
+  color: #3f473b;
+  font-size: 14px;
+  line-height: 1.65;
+  margin-bottom: 22px;
+}
+:root[data-theme='light'] .intro-skip {
+  color: #5f6658;
+  font-size: 13px;
+  margin-top: 16px;
+}
+:root[data-theme='light'] .intro-skip:hover { color: #12160f; }
+
+/* Remaining dark panels that belong on paper too */
+:root[data-theme='light'] .aw-preview-body { background: #ffffff; border-color: #e2ded3; }
+:root[data-theme='light'] .aw-preview-text { color: #1d241a; }
+:root[data-theme='light'] .preview-text pre { background: #f7f6f1; border-color: #e2ded3; color: #3f473b; }
+:root[data-theme='light'] .aw-subject-preview { background: #ffffff; border-color: #e2ded3; color: #1d241a; }
+:root[data-theme='light'] .aw-subject-preview:hover { background: #f7f0ea; border-color: #a06659; color: #2b1c13; }
+

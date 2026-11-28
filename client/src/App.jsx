@@ -98,7 +98,8 @@ export default function App() {
     document.documentElement.dataset.theme = 'light';
     localStorage.setItem('rbc_theme', 'light');
   }, []);
-  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('rbc_intro_seen'));
+  // `?intro=1` replays the walkthrough without clearing storage.
+  const [showIntro, setShowIntro] = useState(() => !localStorage.getItem('rbc_intro_seen') || new URLSearchParams(window.location.search).get('intro') === '1');
   const [introStep, setIntroStep] = useState(0);
   const [notice, setNotice] = useState('');
   const [noticeType, setNoticeType] = useState('ok');
