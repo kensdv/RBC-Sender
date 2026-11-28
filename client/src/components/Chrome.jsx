@@ -77,11 +77,11 @@ function ChromosomeBackground() {
           ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.7, 0, Math.PI * 2); ctx.fill();
         }
       } else {
-        // Base — deep phosphor
+        // Base - deep phosphor
         ctx.fillStyle = '#020402';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Nebula clouds — slow pulsing radial gradients
+        // Nebula clouds - slow pulsing radial gradients
         for (const n of nebulas) {
           n.pulse += n.pulseSpd;
           const amp = 0.7 + 0.3 * Math.sin(n.pulse);
@@ -93,7 +93,7 @@ function ChromosomeBackground() {
           ctx.beginPath(); ctx.arc(n.cx, n.cy, n.r * amp, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Stars — static positions, pulsing brightness
+        // Stars - static positions, pulsing brightness
         for (const s of stars) {
           s.pulse += s.pulseSpd;
           const a = s.alpha * (0.6 + 0.4 * Math.sin(s.pulse));

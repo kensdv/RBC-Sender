@@ -20,19 +20,19 @@ const EVENT_STYLE = {
 function eventLine(ev) {
   switch (ev.kind) {
     case 'send_ok':         return `${ev.email}`;
-    case 'send_fail':       return `${ev.email} — ${ev.error || 'failed'}`;
-    case 'campaign_start':  return `${ev.name} — "${ev.subject || '(no subject)'}" · ${ev.total ?? '?'} recipients · ${ev.engine || ''}`;
-    case 'campaign_queued': return `${ev.name} — "${ev.subject || '(no subject)'}" · ${ev.total ?? '?'} queued${ev.scheduledFor ? ' · scheduled ' + new Date(ev.scheduledFor).toLocaleString() : ''}`;
-    case 'smtp_check':      return `${ev.ok ? '✓' : '✗'} ${ev.label || 'smtp'}${ev.host ? ' @ ' + ev.host : ''}${ev.ok ? '' : ' — ' + (ev.error || 'failed')}`;
-    case 'campaign_fail':   return `${ev.name} FAILED — ${ev.error || 'error'}`;
+    case 'send_fail':       return `${ev.email} - ${ev.error || 'failed'}`;
+    case 'campaign_start':  return `${ev.name} - "${ev.subject || '(no subject)'}" · ${ev.total ?? '?'} recipients · ${ev.engine || ''}`;
+    case 'campaign_queued': return `${ev.name} - "${ev.subject || '(no subject)'}" · ${ev.total ?? '?'} queued${ev.scheduledFor ? ' · scheduled ' + new Date(ev.scheduledFor).toLocaleString() : ''}`;
+    case 'smtp_check':      return `${ev.ok ? '✓' : '✗'} ${ev.label || 'smtp'}${ev.host ? ' @ ' + ev.host : ''}${ev.ok ? '' : ' - ' + (ev.error || 'failed')}`;
+    case 'campaign_fail':   return `${ev.name} FAILED - ${ev.error || 'error'}`;
     case 'campaign_done': {
       const s = {};
       for (const r of ev.stats || []) s[r.status] = r.c;
-      return `${ev.name} — sent ${s.sent || 0} · failed ${s.failed || 0} · left ${(s.queued || 0) + (s.sending || 0)}`;
+      return `${ev.name} - sent ${s.sent || 0} · failed ${s.failed || 0} · left ${(s.queued || 0) + (s.sending || 0)}`;
     }
     case 'open':            return `${ev.email} opened ${ev.name ? `“${ev.name}”` : ''}`;
     case 'click':           return `${ev.email} → ${String(ev.target || '').slice(0, 80)}`;
-    case 'bounce':          return `${ev.email} — ${ev.reason || ev.kind}`;
+    case 'bounce':          return `${ev.email} - ${ev.reason || ev.kind}`;
     case 'unsubscribe':     return `${ev.email} unsubscribed`;
     case 'telegram_fail':   return `telegram: ${ev.error}`;
     default:                return ev.message || ev.kind;
@@ -48,7 +48,7 @@ function LiveConsole({ events, empty }) {
   }, [list.length]);
   return (
     <div className="console" ref={ref}>
-      {list.length === 0 && <div className="console-empty">{empty || 'Nothing yet — sends, opens and clicks will appear here.'}</div>}
+      {list.length === 0 && <div className="console-empty">{empty || 'Nothing yet - sends, opens and clicks will appear here.'}</div>}
       {list.map((ev, i) => {
         const st = EVENT_STYLE[ev.kind] || EVENT_STYLE.info;
         return (

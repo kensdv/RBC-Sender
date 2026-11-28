@@ -466,7 +466,7 @@ export function openDatabase(path) {
       CREATE INDEX asset_library_type_idx ON asset_library(type);
     `);
   }
-  // campaigns.status CHECK predates the 'failed' state — rebuild the table once
+  // campaigns.status CHECK predates the 'failed' state - rebuild the table once
   const campaignSql = db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'campaigns'").get()?.sql || '';
   if (!campaignSql.includes("'failed'")) {
     // Copy every column the database already has. The rebuild used to list a fixed

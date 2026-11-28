@@ -91,7 +91,7 @@ export function parseRecipientsCsv(input) {
   return { records, errors, delimiter };
 }
 
-// Loose fallback: any text file — pulls every email-looking token regardless
+// Loose fallback: any text file - pulls every email-looking token regardless
 // of separators (comma, colon, semicolon, pipe, whitespace, newlines).
 export function parseLooseEmails(input) {
   const source = String(input || '');

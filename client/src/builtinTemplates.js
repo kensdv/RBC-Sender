@@ -2,12 +2,12 @@
 
 const LETTER_TEMPLATES = [
   {
-    label: '— premium templates —',
+    label: '- premium templates -',
     subject: '', html: '', text: '',
   },
   {
     label: 'Welcome / Onboarding',
-    subject: 'Welcome aboard, [Firstname] — your account is ready',
+    subject: 'Welcome aboard, [Firstname] - your account is ready',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);padding:32px 28px;border-radius:12px 12px 0 0">
     <div style="color:#ffffff;font-size:22px;font-weight:700">Welcome, [Firstname]</div>
@@ -15,11 +15,11 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="border:1px solid #e5e7eb;border-top:none;padding:28px;border-radius:0 0 12px 12px">
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Your workspace is live. Everything you need to get started is below — most teams are up and running in under ten minutes.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Your workspace is live. Everything you need to get started is below - most teams are up and running in under ten minutes.</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0"><tr><td style="background:#2563eb;border-radius:8px"><a href="++rbc_url++" style="display:inline-block;padding:13px 30px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">Get started</a></td></tr></table>
     <p style="font-size:13px;color:#6b7280;line-height:1.7;margin:0">If the button doesn't work, copy this link: ++rbc_url++</p>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0">
-    <p style="font-size:12px;color:#9ca3af;margin:0">Questions? Just reply to this email — a real person reads it.</p>
+    <p style="font-size:12px;color:#9ca3af;margin:0">Questions? Just reply to this email - a real person reads it.</p>
   </div>
 </div>`,
     text: `Hi [Firstname],\n\nYour account is ready. Get started: ++rbc_url++\n\nQuestions? Just reply.`,
@@ -27,7 +27,7 @@ const LETTER_TEMPLATES = [
 
   {
     label: 'Invoice / Receipt',
-    subject: 'Your invoice from [Company] — ref ++rbc_number6++',
+    subject: 'Your invoice from [Company] - ref ++rbc_number6++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="padding:28px;border-bottom:2px solid #111827">
     <div style="font-size:20px;font-weight:800">[Company]</div>
@@ -53,21 +53,21 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Follow-up / Bump',
-    subject: 'Re: [Firstname] — quick follow-up',
+    subject: 'Re: [Firstname] - quick follow-up',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="padding:28px">
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Bumping this to the top of your inbox — just in case it got buried.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Bumping this to the top of your inbox - just in case it got buried.</p>
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">The short version: we can have this done for you by <strong>++rbc_date++</strong>, and there's still room in this month's schedule.</p>
     <p style="font-size:15px;line-height:1.7;margin:0 0 24px">Want me to lock in a slot? Reply YES and I'll send the details.</p>
-    <p style="font-size:13px;color:#6b7280;margin:0">— The [Company] team</p>
+    <p style="font-size:13px;color:#6b7280;margin:0">- The [Company] team</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nBumping this — short version: we can have it done by ++rbc_date++. Reply YES and I'll send details.\n\n— [Company]`,
+    text: `Hi [Firstname],\n\nBumping this - short version: we can have it done by ++rbc_date++. Reply YES and I'll send details.\n\n- [Company]`,
   },
   {
     label: 'Newsletter',
-    subject: 'Your digest — [Firstname]',
+    subject: 'Your digest - [Firstname]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="background:#0f172a;padding:28px;text-align:center;border-radius:12px 12px 0 0">
     <div style="color:#ffffff;font-size:22px;font-weight:800">[Company] Digest</div>
@@ -81,11 +81,11 @@ const LETTER_TEMPLATES = [
     <p style="font-size:12px;color:#9ca3af;text-align:center;margin:0"><a href="++rbc_url++" style="color:#9ca3af">View in browser</a> · <a href="[AbmeldeLink]" style="color:#9ca3af">Unsubscribe</a></p>
   </div>
 </div>`,
-    text: `[Company] Digest — ++rbc_date++\n\n1. Story one headline — ++rbc_url++\n2. Story two headline — ++rbc_url++\n3. Story three headline — ++rbc_url++\n\nUnsubscribe: [AbmeldeLink]`,
+    text: `[Company] Digest - ++rbc_date++\n\n1. Story one headline - ++rbc_url++\n2. Story two headline - ++rbc_url++\n3. Story three headline - ++rbc_url++\n\nUnsubscribe: [AbmeldeLink]`,
   },
   {
     label: 'RFQ / Quote Request',
-    subject: 'Request for quotation — [Firstname] / [Company]',
+    subject: 'Request for quotation - [Firstname] / [Company]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="padding:28px;border-bottom:2px solid #0f766e">
     <div style="font-size:20px;font-weight:800;color:#0f766e">Request for Quotation</div>
@@ -99,19 +99,19 @@ const LETTER_TEMPLATES = [
       <tr><td style="padding:12px 14px">Item description one</td><td style="padding:12px 14px">10</td><td style="padding:12px 14px;text-align:right">++rbc_date++</td></tr>
       <tr><td style="padding:12px 14px">Item description two</td><td style="padding:12px 14px">5</td><td style="padding:12px 14px;text-align:right">++rbc_date++</td></tr>
     </table>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 20px">Please reply with your quotation, payment terms and any questions — we'd like to decide by end of week.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 20px">Please reply with your quotation, payment terms and any questions - we'd like to decide by end of week.</p>
     <p style="font-size:13px;color:#6b7280;margin:0">Regards,<br><strong>[Name]</strong><br>[Company] · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Dear [Firstname],\n\nRequest for quotation — Ref RFQ-++rbc_number6++ (++rbc_date++)\n\nScope:\n- Item one ×10\n- Item two ×5\n\nPlease reply with pricing, terms and lead time.`,
+    text: `Dear [Firstname],\n\nRequest for quotation - Ref RFQ-++rbc_number6++ (++rbc_date++)\n\nScope:\n- Item one ×10\n- Item two ×5\n\nPlease reply with pricing, terms and lead time.`,
   },
   {
     label: 'Meeting Request',
-    subject: 'Quick call? — [Firstname] / [Company]',
+    subject: 'Quick call? - [Firstname] / [Company]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="padding:28px">
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">I'd love to set up 20 minutes to walk you through what we're doing at [Company] — I think there's a real fit with what you're building.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">I'd love to set up 20 minutes to walk you through what we're doing at [Company] - I think there's a real fit with what you're building.</p>
     <p style="font-size:15px;line-height:1.7;margin:0 0 20px">Does <strong>++rbc_date++</strong> work? I'm flexible Thursday and Friday afternoon if not.</p>
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td style="background:#0f766e;border-radius:8px"><a href="++rbc_url++" style="display:inline-block;padding:12px 28px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">Pick a time</a></td></tr></table>
     <p style="font-size:13px;color:#6b7280;margin:0">Or just reply with a couple of slots that suit you.</p>
@@ -119,16 +119,16 @@ const LETTER_TEMPLATES = [
     <p style="font-size:13px;color:#6b7280;margin:0">[Name] · [Company] · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\n20-minute call about [Company]? Does ++rbc_date++ work — or reply with slots.\n\n[Name] · [~EMail~]`,
+    text: `Hi [Firstname],\n\n20-minute call about [Company]? Does ++rbc_date++ work - or reply with slots.\n\n[Name] · [~EMail~]`,
   },
   {
     label: 'Payment Reminder',
-    subject: 'Friendly reminder — invoice ++rbc_number6++ due ++rbc_date++',
+    subject: 'Friendly reminder - invoice ++rbc_number6++ due ++rbc_date++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="padding:28px">
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Just a friendly nudge — invoice <strong>++rbc_number6++-++rbc_randstring++</strong> for <strong>$1,600.00</strong> is due <strong>++rbc_date++</strong>.</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 20px">If it's already been taken care of, ignore this — and thanks again for the business.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Just a friendly nudge - invoice <strong>++rbc_number6++-++rbc_randstring++</strong> for <strong>$1,600.00</strong> is due <strong>++rbc_date++</strong>.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 20px">If it's already been taken care of, ignore this - and thanks again for the business.</p>
     <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#111827;border-radius:8px"><a href="++rbc_url++" style="display:inline-block;padding:13px 30px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">Pay invoice</a></td></tr></table>
     <p style="font-size:13px;color:#6b7280;margin:20px 0 0">Questions? Reply here or call us directly.</p>
   </div>
@@ -137,7 +137,7 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Proposal / Estimate',
-    subject: 'Your proposal from [Company] — [Firstname]',
+    subject: 'Your proposal from [Company] - [Firstname]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="background:linear-gradient(135deg,#111827,#312e81);padding:30px 28px;border-radius:12px 12px 0 0">
     <div style="color:#ffffff;font-size:20px;font-weight:800">Proposal for [Firstname]</div>
@@ -155,7 +155,7 @@ const LETTER_TEMPLATES = [
     <p style="font-size:13px;color:#6b7280;margin:20px 0 0">Happy to jump on a call and walk through any of it.</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nProposal from [Company] — Investment $4,800, 3-week timeline.\nReview: ++rbc_url++`,
+    text: `Hi [Firstname],\n\nProposal from [Company] - Investment $4,800, 3-week timeline.\nReview: ++rbc_url++`,
   },
   {
     label: 'Appointment Confirmation',
@@ -174,11 +174,11 @@ const LETTER_TEMPLATES = [
   </div>
   <p style="font-size:12px;color:#9ca3af;text-align:center;margin:0 28px 24px">Need to reschedule? Just reply to this email.</p>
 </div>`,
-    text: `Confirmed, [Firstname] — appointment ++rbc_date++ at ++rbc_time++ with [Company].\nReschedule: reply to this email.`,
+    text: `Confirmed, [Firstname] - appointment ++rbc_date++ at ++rbc_time++ with [Company].\nReschedule: reply to this email.`,
   },
   {
     label: 'Order Confirmation',
-    subject: 'Order confirmed — ref ++rbc_number6++',
+    subject: 'Order confirmed - ref ++rbc_number6++',
     html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:32px 28px;border-bottom:1px solid #ddd">
     <div style="font-size:19px;font-weight:bold">[Company]</div>
@@ -186,22 +186,22 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="padding:28px">
     <p style="font-size:14px;line-height:1.8;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.8;margin:0 0 16px">Thanks for your order. We've received it and it's being processed — you'll get a shipping update once it leaves our warehouse.</p>
+    <p style="font-size:14px;line-height:1.8;margin:0 0 16px">Thanks for your order. We've received it and it's being processed - you'll get a shipping update once it leaves our warehouse.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ddd;font-size:13px;margin:18px 0">
       <tr style="background:#f5f5f5"><td style="padding:8px 12px;font-weight:bold">Order ref</td><td style="padding:8px 12px;text-align:right">++rbc_number6++-++rbc_randstring++</td></tr>
       <tr><td style="padding:8px 12px">Placed</td><td style="padding:8px 12px;text-align:right">++rbc_date++ ++rbc_time++</td></tr>
       <tr><td style="padding:8px 12px">Ships to</td><td style="padding:8px 12px;text-align:right">[Firstname] [Lastname]</td></tr>
     </table>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">Questions about the order? Just reply — it comes straight to us.</p>
+    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">Questions about the order? Just reply - it comes straight to us.</p>
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
     <p style="font-size:12px;color:#999;margin:0">[Company] · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nOrder confirmed — ref ++rbc_number6++-++rbc_randstring++ (placed ++rbc_date++).\nYou'll get a shipping update shortly.`,
+    text: `Hi [Firstname],\n\nOrder confirmed - ref ++rbc_number6++-++rbc_randstring++ (placed ++rbc_date++).\nYou'll get a shipping update shortly.`,
   },
   {
     label: 'Shipping / Delivery Notice',
-    subject: 'Your shipment is on its way — ref ++rbc_number6++',
+    subject: 'Your shipment is on its way - ref ++rbc_number6++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:2px solid #444">
     <div style="font-size:18px;font-weight:bold">Shipment update</div>
@@ -209,32 +209,32 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="padding:28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Good news — your package shipped today and is out for delivery. Expected arrival: <strong>++rbc_date++</strong>.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Good news - your package shipped today and is out for delivery. Expected arrival: <strong>++rbc_date++</strong>.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 20px">Track it here: <a href="++rbc_url++" style="color:#0645ad">++rbc_url++</a></p>
     <p style="font-size:13px;color:#555;line-height:1.7;margin:0">Someone needs to be available to sign, or you can redirect delivery from the tracking page.</p>
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
     <p style="font-size:12px;color:#999;margin:0">[Company] Customer Service · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nYour shipment (ref ++rbc_number6++-++rbc_randstring++) shipped today — expected ++rbc_date++.\nTrack: ++rbc_url++`,
+    text: `Hi [Firstname],\n\nYour shipment (ref ++rbc_number6++-++rbc_randstring++) shipped today - expected ++rbc_date++.\nTrack: ++rbc_url++`,
   },
   {
     label: 'Service Recovery / Apology',
-    subject: 'Sorry about ++rbc_date++ — and what we are doing about it',
+    subject: 'Sorry about ++rbc_date++ - and what we are doing about it',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">I'm writing personally about the delay you experienced. There's no good excuse — we missed our own deadline and that's on us.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">I'm writing personally about the delay you experienced. There's no good excuse - we missed our own deadline and that's on us.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Here's what we've done: the job is now assigned to a senior team member, you'll get daily updates until it's done, and I've applied a credit to your account for the inconvenience.</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 20px">If you'd rather talk it through, call me directly — my number is below. I want to make this right.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 20px">If you'd rather talk it through, call me directly - my number is below. I want to make this right.</p>
     <p style="font-size:14px;line-height:1.7;margin:0">[Name]<br><span style="color:#777;font-size:13px">[Company] · [~EMail~]</span></p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nSorry about the delay — we missed our deadline and that's on us.\nThe job is reassigned, you'll get daily updates, and I've credited your account.\nCall me directly if you'd rather talk: [Name] · [~EMail~]`,
+    text: `Hi [Firstname],\n\nSorry about the delay - we missed our deadline and that's on us.\nThe job is reassigned, you'll get daily updates, and I've credited your account.\nCall me directly if you'd rather talk: [Name] · [~EMail~]`,
   },
   {
     label: 'Contract / Agreement',
-    subject: 'Agreement for signature — [Company] / [Firstname]',
+    subject: 'Agreement for signature - [Company] / [Firstname]',
     html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:1px solid #ddd">
     <div style="font-size:18px;font-weight:bold">Service Agreement</div>
@@ -242,7 +242,7 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="padding:28px">
     <p style="font-size:14px;line-height:1.8;margin:0 0 14px">Dear [Firstname],</p>
-    <p style="font-size:14px;line-height:1.8;margin:0 0 14px">Please find the agreement for the work we discussed. Key terms are summarized below — the full document is attached.</p>
+    <p style="font-size:14px;line-height:1.8;margin:0 0 14px">Please find the agreement for the work we discussed. Key terms are summarized below - the full document is attached.</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ddd;font-size:13px;margin:18px 0">
       <tr><td style="padding:8px 12px;border-bottom:1px solid #eee"><strong>Scope</strong></td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">As discussed</td></tr>
       <tr><td style="padding:8px 12px;border-bottom:1px solid #eee"><strong>Term</strong></td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right">12 months</td></tr>
@@ -254,41 +254,41 @@ const LETTER_TEMPLATES = [
     <p style="font-size:12px;color:#999;margin:0">[Name] · [Company] · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Dear [Firstname],\n\nService agreement attached — scope as discussed, 12-month term, fee per schedule.\nReview & sign: ++rbc_url++`,
+    text: `Dear [Firstname],\n\nService agreement attached - scope as discussed, 12-month term, fee per schedule.\nReview & sign: ++rbc_url++`,
   },
   {
     label: 'Partnership / Intro',
-    subject: 'Quick intro — [Company] × [Firstname]',
+    subject: 'Quick intro - [Company] × [Firstname]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">I came across [Company] while researching partners in your space — what you're doing with ++rbc_domain1++ caught my eye.</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">We help companies like yours with [short description of offering]. I think there's a clean fit — happy to send a one-pager if useful.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">I came across [Company] while researching partners in your space - what you're doing with ++rbc_domain1++ caught my eye.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">We help companies like yours with [short description of offering]. I think there's a clean fit - happy to send a one-pager if useful.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 20px">Worth a 15-minute call next week? I can work around your schedule.</p>
     <p style="font-size:14px;line-height:1.7;margin:0">Best,<br><strong>[Name]</strong><br><span style="color:#777;font-size:13px">[Company] · [~EMail~]</span></p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nCame across [Company] — liked what you're doing. We help with [offering]; think there's a fit.\nWorth 15 minutes next week?\n\n[Name] · [~EMail~]`,
+    text: `Hi [Firstname],\n\nCame across [Company] - liked what you're doing. We help with [offering]; think there's a fit.\nWorth 15 minutes next week?\n\n[Name] · [~EMail~]`,
   },
   {
     label: 'Review / Testimonial Request',
-    subject: 'How did we do? — [Firstname]',
+    subject: 'How did we do? - [Firstname]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Your project wrapped up recently and I'd genuinely value your honest feedback — good or bad.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Your project wrapped up recently and I'd genuinely value your honest feedback - good or bad.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 20px">It takes about two minutes: <a href="++rbc_url++" style="color:#0645ad">++rbc_url++</a></p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">If anything fell short, tell me directly — I'd rather hear it from you than find out later.</p>
+    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">If anything fell short, tell me directly - I'd rather hear it from you than find out later.</p>
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
     <p style="font-size:12px;color:#999;margin:0">[Name] · [Company] · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nHow did we do? Honest feedback welcome — takes 2 min: ++rbc_url++`,
+    text: `Hi [Firstname],\n\nHow did we do? Honest feedback welcome - takes 2 min: ++rbc_url++`,
   },
 
   {
     label: 'Event Invitation',
-    subject: 'You are invited — [event name], ++rbc_date++',
+    subject: 'You are invited - [event name], ++rbc_date++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="background:#1f2937;padding:34px 28px;text-align:center">
     <div style="color:#fff;font-size:20px;font-weight:bold;letter-spacing:.5px">You're invited</div>
@@ -299,14 +299,14 @@ const LETTER_TEMPLATES = [
     <div style="font-size:15px;color:#444">++rbc_time++</div>
     <div style="font-size:13px;color:#777;margin:8px 0 24px">[venue or video link]</div>
     <a href="++rbc_url++" style="display:inline-block;background:#1f2937;color:#fff;padding:12px 32px;text-decoration:none;font-weight:bold;font-size:14px">RSVP</a>
-    <p style="font-size:12px;color:#999;margin:24px 0 0">Hi [Firstname] — spots are limited, RSVP by ++rbc_date++.</p>
+    <p style="font-size:12px;color:#999;margin:24px 0 0">Hi [Firstname] - spots are limited, RSVP by ++rbc_date++.</p>
   </div>
 </div>`,
-    text: `You're invited — [event name]\n\n++rbc_date++ at ++rbc_time++ · [venue]\nRSVP: ++rbc_url++`,
+    text: `You're invited - [event name]\n\n++rbc_date++ at ++rbc_time++ · [venue]\nRSVP: ++rbc_url++`,
   },
   {
     label: 'Party with Friends',
-    subject: 'You’re invited — Dinner Party with Friends and Family',
+    subject: 'You’re invited - Dinner Party with Friends and Family',
     html: `<div style="margin:0;padding:0;background:#f4efe7;font-family:Georgia,'Times New Roman',serif;color:#2b1c13">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe7;padding:28px 12px">
     <tr><td align="center">
@@ -335,17 +335,17 @@ const LETTER_TEMPLATES = [
         </td></tr>
         <tr><td style="padding:22px 36px 26px;text-align:center;border-top:1px solid #eee3d8">
           <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:.14em;color:#8a7a6a;text-transform:uppercase">Hosted by [Company]</div>
-          <p style="margin:8px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#7a6a5c">Hi [Firstname] — we saved you a seat. RSVP by ++rbc_date++.</p>
+          <p style="margin:8px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#7a6a5c">Hi [Firstname] - we saved you a seat. RSVP by ++rbc_date++.</p>
         </td></tr>
       </table>
       <div style="font-family:Arial,Helvetica,sans-serif;font-size:10px;color:#9a8d80;padding:14px 0 0">Sent with care · ++rbc_year++</div>
     </td></tr>
   </table>
 </div>`,
-    text: `You’re invited — Dinner Party with Friends and Family\n\n++rbc_date++ at ++rbc_time++\n[venue or video link]\n\nView the card: ++rbc_url++\nAdd to calendar: ++rbc_url++\nView guest list: ++rbc_url++\n\nHosted by [Company]\nHi [Firstname] — we saved you a seat. RSVP by ++rbc_date++.`,
+    text: `You’re invited - Dinner Party with Friends and Family\n\n++rbc_date++ at ++rbc_time++\n[venue or video link]\n\nView the card: ++rbc_url++\nAdd to calendar: ++rbc_url++\nView guest list: ++rbc_url++\n\nHosted by [Company]\nHi [Firstname] - we saved you a seat. RSVP by ++rbc_date++.`,
   },
   {
-    label: 'Party with Friends — Card Image',
+    label: 'Party with Friends - Card Image',
     subject: 'Dinner Party with Friends and Family',
     html: `<div style="margin:0;padding:0;background:#f4efe7;font-family:Arial,Helvetica,sans-serif;color:#000">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4efe7;padding:28px 12px">
@@ -385,7 +385,7 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Holiday / Office Hours',
-    subject: 'Office hours over the holidays — [Company]',
+    subject: 'Office hours over the holidays - [Company]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
@@ -399,11 +399,11 @@ const LETTER_TEMPLATES = [
     <p style="font-size:14px;line-height:1.7;margin:0">Happy holidays,<br><strong>The [Company] team</strong></p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nHoliday hours: closed ++rbc_date++ – ++rbc_date++. Full service resumes ++rbc_date++.\nUrgent? Reply with URGENT in subject.\n\n— [Company]`,
+    text: `Hi [Firstname],\n\nHoliday hours: closed ++rbc_date++ – ++rbc_date++. Full service resumes ++rbc_date++.\nUrgent? Reply with URGENT in subject.\n\n- [Company]`,
   },
   {
     label: 'Account Statement',
-    subject: 'Your statement — ++rbc_date++ · [Company]',
+    subject: 'Your statement - ++rbc_date++ · [Company]',
     html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:1px solid #ddd">
     <div style="font-size:18px;font-weight:bold">Account statement</div>
@@ -421,11 +421,11 @@ const LETTER_TEMPLATES = [
     <p style="font-size:12px;color:#999;margin:0">[Company] Billing · [~EMail~]</p>
   </div>
 </div>`,
-    text: `Statement — ++rbc_date++\n\nService charge $120.00\nAdd-on $85.00\nBalance due: $205.00\nFull statement: ++rbc_url++`,
+    text: `Statement - ++rbc_date++\n\nService charge $120.00\nAdd-on $85.00\nBalance due: $205.00\nFull statement: ++rbc_url++`,
   },
   {
     label: 'Price Quote / Estimate',
-    subject: 'Quote for [Firstname] — valid until ++rbc_date++',
+    subject: 'Quote for [Firstname] - valid until ++rbc_date++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:2px solid #2c5282">
     <div style="font-size:18px;font-weight:bold;color:#2c5282">Quotation</div>
@@ -436,9 +436,9 @@ const LETTER_TEMPLATES = [
     <p style="font-size:14px;line-height:1.7;margin:0 0 16px">As requested, here's our pricing for the work discussed:</p>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #ddd;font-size:13px;margin:16px 0">
       <tr style="background:#ebf2fa"><td style="padding:9px 12px;font-weight:bold">Item</td><td style="padding:9px 12px;font-weight:bold;text-align:right">Price</td></tr>
-      <tr><td style="padding:9px 12px">Line item one — description</td><td style="padding:9px 12px;text-align:right">$450.00</td></tr>
-      <tr><td style="padding:9px 12px">Line item two — description</td><td style="padding:9px 12px;text-align:right">$780.00</td></tr>
-      <tr><td style="padding:9px 12px">Line item three — description</td><td style="padding:9px 12px;text-align:right">$320.00</td></tr>
+      <tr><td style="padding:9px 12px">Line item one - description</td><td style="padding:9px 12px;text-align:right">$450.00</td></tr>
+      <tr><td style="padding:9px 12px">Line item two - description</td><td style="padding:9px 12px;text-align:right">$780.00</td></tr>
+      <tr><td style="padding:9px 12px">Line item three - description</td><td style="padding:9px 12px;text-align:right">$320.00</td></tr>
       <tr style="border-top:2px solid #2c5282"><td style="padding:9px 12px;font-weight:bold">Total</td><td style="padding:9px 12px;text-align:right;font-weight:bold">$1,550.00</td></tr>
     </table>
     <p style="font-size:13px;color:#555;line-height:1.7;margin:0 0 18px">Valid until ++rbc_date++. Payment terms: 50% upfront, balance on completion.</p>
@@ -446,24 +446,24 @@ const LETTER_TEMPLATES = [
     <p style="font-size:13px;color:#555;margin:18px 0 0">Questions on any line? Reply and I'll walk you through it.</p>
   </div>
 </div>`,
-    text: `Quote for [Firstname] — valid until ++rbc_date++\n\nItem one $450 · Item two $780 · Item three $320\nTOTAL: $1,550.00\nAccept: ++rbc_url++`,
+    text: `Quote for [Firstname] - valid until ++rbc_date++\n\nItem one $450 · Item two $780 · Item three $320\nTOTAL: $1,550.00\nAccept: ++rbc_url++`,
   },
   {
     label: 'Thank You Note',
-    subject: 'Thank you — [Firstname]',
+    subject: 'Thank you - [Firstname]',
     html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:560px;margin:0 auto;color:#222">
   <div style="padding:36px 32px">
     <p style="font-size:15px;line-height:1.9;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.9;margin:0 0 16px">I just wanted to say thank you. The way you handled [recent thing] made a real difference on our end — it doesn't go unnoticed.</p>
+    <p style="font-size:15px;line-height:1.9;margin:0 0 16px">I just wanted to say thank you. The way you handled [recent thing] made a real difference on our end - it doesn't go unnoticed.</p>
     <p style="font-size:15px;line-height:1.9;margin:0 0 24px">We're lucky to work with people like you. Looking forward to the next project.</p>
     <p style="font-size:15px;line-height:1.9;margin:0">Warmly,<br><strong>[Name]</strong><br><span style="color:#777;font-size:13px">[Company] · [~EMail~]</span></p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nThank you — the way you handled things recently made a real difference.\nLooking forward to next time.\n\n[Name] · [~EMail~]`,
+    text: `Hi [Firstname],\n\nThank you - the way you handled things recently made a real difference.\nLooking forward to next time.\n\n[Name] · [~EMail~]`,
   },
   {
     label: 'NDA / Confidentiality',
-    subject: 'NDA for review — [Company] / [Firstname]',
+    subject: 'NDA for review - [Company] / [Firstname]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:1px solid #ddd">
     <div style="font-size:18px;font-weight:bold">Non-Disclosure Agreement</div>
@@ -471,12 +471,12 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="padding:28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Dear [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Ahead of our discussions, I've attached a mutual NDA covering the information we'll share. It's a standard two-way agreement — nothing unusual.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Ahead of our discussions, I've attached a mutual NDA covering the information we'll share. It's a standard two-way agreement - nothing unusual.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 20px">Please review and sign at your convenience: <a href="++rbc_url++" style="color:#0645ad">++rbc_url++</a>. Happy to adjust any terms if your legal team has preferences.</p>
     <p style="font-size:14px;line-height:1.7;margin:0">Best,<br><strong>[Name]</strong><br><span style="color:#777;font-size:13px">[Company] · [~EMail~]</span></p>
   </div>
 </div>`,
-    text: `Dear [Firstname],\n\nMutual NDA attached ahead of our discussions — standard two-way terms.\nReview & sign: ++rbc_url++`,
+    text: `Dear [Firstname],\n\nMutual NDA attached ahead of our discussions - standard two-way terms.\nReview & sign: ++rbc_url++`,
   },
   {
     label: 'Reference / Recommendation',
@@ -494,13 +494,13 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Deadline / Action Notice',
-    subject: 'Action needed by ++rbc_date++ — [Company]',
+    subject: 'Action needed by ++rbc_date++ - [Company]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">This is a reminder that we need [the thing — e.g. signed agreement, updated details, payment] from you by <strong>++rbc_date++</strong> to keep everything on schedule.</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px">This is a reminder that we need [the thing - e.g. signed agreement, updated details, payment] from you by <strong>++rbc_date++</strong> to keep everything on schedule.</p>
     <p style="font-size:14px;line-height:1.7;margin:0 0 20px">It takes about five minutes: <a href="++rbc_url++" style="color:#0645ad">++rbc_url++</a></p>
-    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">If the deadline is a problem, let me know and we'll find another option — just don't let it slip silently.</p>
+    <p style="font-size:13px;color:#555;line-height:1.7;margin:0">If the deadline is a problem, let me know and we'll find another option - just don't let it slip silently.</p>
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
     <p style="font-size:12px;color:#999;margin:0">[Name] · [Company] · [~EMail~]</p>
   </div>
@@ -509,7 +509,7 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Job Application Follow-up',
-    subject: 'Following up — application for [position]',
+    subject: 'Following up - application for [position]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Dear Hiring Manager,</p>
@@ -523,7 +523,7 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Product Update',
-    subject: 'What we shipped this month — [Company]',
+    subject: 'What we shipped this month - [Company]',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:580px;margin:0 auto;color:#222">
   <div style="padding:30px 28px;border-bottom:1px solid #ddd">
     <div style="font-size:18px;font-weight:bold">Product update</div>
@@ -531,14 +531,14 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="padding:28px">
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px">Hi [Firstname],</p>
-    <p style="font-size:14px;line-height:1.7;margin:0 0 18px">Quick roundup of what changed since last month — mostly things you asked for:</p>
+    <p style="font-size:14px;line-height:1.7;margin:0 0 18px">Quick roundup of what changed since last month - mostly things you asked for:</p>
     <ul style="font-size:14px;line-height:1.9;color:#333;padding-left:20px;margin:0 0 18px">
-      <li><strong>Faster exports</strong> — reports now generate in seconds, not minutes</li>
-      <li><strong>Bulk edits</strong> — update multiple records at once</li>
+      <li><strong>Faster exports</strong> - reports now generate in seconds, not minutes</li>
+      <li><strong>Bulk edits</strong> - update multiple records at once</li>
       <li><strong>Fixed</strong> the sync issue a few of you flagged</li>
     </ul>
     <p style="font-size:14px;line-height:1.7;margin:0 0 18px">Full changelog: <a href="++rbc_url++" style="color:#0645ad">++rbc_url++</a></p>
-    <p style="font-size:13px;color:#555;margin:0">Something missing? Reply and tell us — it goes straight to the roadmap.</p>
+    <p style="font-size:13px;color:#555;margin:0">Something missing? Reply and tell us - it goes straight to the roadmap.</p>
     <hr style="border:none;border-top:1px solid #ddd;margin:24px 0">
     <p style="font-size:12px;color:#999;margin:0">[Company] Product Team · [~EMail~]</p>
   </div>
@@ -547,7 +547,7 @@ const LETTER_TEMPLATES = [
   },
   {
     label: 'Voyage Letter',
-    subject: 'Your voyage is booked, [Firstname] — ref ++rbc_number6++',
+    subject: 'Your voyage is booked, [Firstname] - ref ++rbc_number6++',
     html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
   <div style="background:linear-gradient(135deg,#06283d,#0b4f6c 55%,#01baef);padding:34px 30px;border-radius:14px 14px 0 0">
     <div style="color:#bfe9ff;font-size:11px;letter-spacing:.28em;text-transform:uppercase">Voyage confirmation</div>
@@ -556,7 +556,7 @@ const LETTER_TEMPLATES = [
   </div>
   <div style="border:1px solid #dbeafe;border-top:none;padding:28px;border-radius:0 0 14px 14px;background:#ffffff">
     <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Hi [Firstname],</p>
-    <p style="font-size:15px;line-height:1.7;margin:0 0 22px">Your voyage is confirmed. Everything below is ready — all that's left is to pack.</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 22px">Your voyage is confirmed. Everything below is ready - all that's left is to pack.</p>
 
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e0f2fe;border-radius:10px;font-size:14px;margin-bottom:22px">
       <tr style="background:#f0f9ff"><td style="padding:11px 14px;font-weight:700;color:#0b4f6c">Voyage</td><td style="padding:11px 14px;text-align:right;font-weight:700">++rbc_number6++</td></tr>
@@ -569,9 +569,9 @@ const LETTER_TEMPLATES = [
 
     <div style="font-size:12px;font-weight:800;letter-spacing:.16em;color:#0b4f6c;margin-bottom:8px">ITINERARY</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin-bottom:24px">
-      <tr><td style="padding:8px 0;color:#64748b;width:92px">Day 1</td><td style="padding:8px 0">[Port of call] — embarkation and welcome reception</td></tr>
-      <tr><td style="padding:8px 0;color:#64748b">Day 2</td><td style="padding:8px 0">[Port of call] — shore excursion</td></tr>
-      <tr><td style="padding:8px 0;color:#64748b">Day 3</td><td style="padding:8px 0">[Port of call] — at leisure</td></tr>
+      <tr><td style="padding:8px 0;color:#64748b;width:92px">Day 1</td><td style="padding:8px 0">[Port of call] - embarkation and welcome reception</td></tr>
+      <tr><td style="padding:8px 0;color:#64748b">Day 2</td><td style="padding:8px 0">[Port of call] - shore excursion</td></tr>
+      <tr><td style="padding:8px 0;color:#64748b">Day 3</td><td style="padding:8px 0">[Port of call] - at leisure</td></tr>
     </table>
 
     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px"><tr><td style="background:#0b4f6c;border-radius:8px"><a href="++rbc_url++" style="display:inline-block;padding:13px 30px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px">View full itinerary</a></td></tr></table>
@@ -580,7 +580,7 @@ const LETTER_TEMPLATES = [
     <p style="font-size:12px;color:#94a3b8;margin:0">Questions before you sail? Reply to this email or reach us at [~EMail~].<br>[Company] · <a href="[AbmeldeLink]" style="color:#94a3b8">Unsubscribe</a></p>
   </div>
 </div>`,
-    text: `Hi [Firstname],\n\nYour voyage is confirmed — ref ++rbc_number6++.\nDeparture: ++rbc_date++\nRoute: [Origin] -> [Destination]\nGuests: [Firstname] [Lastname]\nCabin/class: [Cabin or class]\nBoarding: [Time] · [Port]\n\nItinerary:\nDay 1 — [Port of call], embarkation\nDay 2 — [Port of call], shore excursion\nDay 3 — [Port of call], at leisure\n\nFull itinerary: ++rbc_url++\n\nQuestions? Reply to this email or reach us at [~EMail~].\n[Company]`,
+    text: `Hi [Firstname],\n\nYour voyage is confirmed - ref ++rbc_number6++.\nDeparture: ++rbc_date++\nRoute: [Origin] -> [Destination]\nGuests: [Firstname] [Lastname]\nCabin/class: [Cabin or class]\nBoarding: [Time] · [Port]\n\nItinerary:\nDay 1 - [Port of call], embarkation\nDay 2 - [Port of call], shore excursion\nDay 3 - [Port of call], at leisure\n\nFull itinerary: ++rbc_url++\n\nQuestions? Reply to this email or reach us at [~EMail~].\n[Company]`,
   },
 
 

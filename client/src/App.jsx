@@ -396,14 +396,14 @@ export default function App() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
     if (q.get('gmail') === 'connected') {
-      showNotice(`Google account connected${q.get('email') ? ` — ${q.get('email')}` : ''}. Refresh token stored.`);
+      showNotice(`Google account connected${q.get('email') ? ` - ${q.get('email')}` : ''}. Refresh token stored.`);
       window.history.replaceState({}, '', window.location.pathname);
       refresh(token).catch(() => {});
     } else if (q.get('gmail') === 'error') {
       showNotice(`Google connect failed: ${q.get('msg') || 'unknown'}`, 'err');
       window.history.replaceState({}, '', window.location.pathname);
     } else if (q.get('graph') === 'connected') {
-      showNotice(`Microsoft account connected${q.get('email') ? ` — ${q.get('email')}` : ''}. Delegated refresh token stored.`);
+      showNotice(`Microsoft account connected${q.get('email') ? ` - ${q.get('email')}` : ''}. Delegated refresh token stored.`);
       window.history.replaceState({}, '', window.location.pathname);
       refresh(token).catch(() => {});
     } else if (q.get('graph') === 'error') {
@@ -545,7 +545,7 @@ export default function App() {
     }
   }
 
-  // Live preview — debounced stream to rhs pane
+  // Live preview - debounced stream to rhs pane
   useEffect(() => {
     if (!token || tab !== 'compose') return;
     if (!draft.html.trim() && !draft.text.trim()) { setPreview(null); return; }
@@ -697,7 +697,7 @@ export default function App() {
     if (action.type === 'run_audit') { runBrainNow(); return; }
   }
 
-  // In-app dialog system — replaces window.confirm / window.prompt
+  // In-app dialog system - replaces window.confirm / window.prompt
   function uiConfirm(message, { title = 'CONFIRM', danger = false, confirmLabel = 'CONFIRM' } = {}) {
     return new Promise((resolve) => setDialog({ kind: 'confirm', title, message, danger, confirmLabel, value: '', resolve }));
   }
@@ -751,7 +751,7 @@ export default function App() {
     if (!j) return;
     run(async () => {
       const r = await api(token, `/api/smtp/accounts/${j.accountId}/extract-contacts`, { method: 'POST', body: { phase: 'save', jobId: j.jobId, list: j.list } });
-      showNotice(`Saved ${r.imported} contact(s) to "${r.list}"${r.merged ? ` — ${r.merged} merged into existing` : ''} (${r.total} pulled)`);
+      showNotice(`Saved ${r.imported} contact(s) to "${r.list}"${r.merged ? ` - ${r.merged} merged into existing` : ''} (${r.total} pulled)`);
       setExtractJob(null);
       await refresh();
     });
@@ -773,26 +773,26 @@ export default function App() {
     setTimeout(() => setUpdateDismissed(true), 5000);
     try {
       await api(token, '/api/update/apply', { method: 'POST' });
-      // Server restarts mid-run — poll the log for the outcome; request failures
+      // Server restarts mid-run - poll the log for the outcome; request failures
       // during restart are expected and ignored.
       let tries = 0;
       const poll = setInterval(async () => {
         tries++;
         try {
           const s = await api(token, '/api/update/status');
-          // Only trust results from THIS run — a STARTED marker means the log
+          // Only trust results from THIS run - a STARTED marker means the log
           // was rewritten by the current apply, not left over from an old one.
           const fresh = s.log?.includes('[update] STARTED');
           if (fresh && s.log.includes('FAILED')) {
             clearInterval(poll);
             setUpdating(false);
-            showNotice('Update failed — see the update log.', 'err');
+            showNotice('Update failed - see the update log.', 'err');
             setUpdateInfo(pending);
             setUpdateResult({ ok: false, log: s.log });
           } else if (fresh && s.log.includes('[update] OK')) {
             clearInterval(poll);
             setUpdating(false);
-            showNotice('Update applied — reloading…');
+            showNotice('Update applied - reloading…');
             setTimeout(() => location.reload(), 6000);
           }
         } catch {}
@@ -803,16 +803,16 @@ export default function App() {
             const s = await api(token, '/api/update/status');
             const fresh = s.log?.includes('[update] STARTED');
             if (fresh && s.log.includes('FAILED')) {
-            showNotice('Update failed — see the update log.', 'err');
+            showNotice('Update failed - see the update log.', 'err');
               setUpdateInfo(pending);
               setUpdateResult({ ok: false, log: s.log });
             } else if (fresh && s.log.includes('[update] OK')) {
-            showNotice('Update applied — reloading…');
+            showNotice('Update applied - reloading…');
               setTimeout(() => location.reload(), 3000);
             } else {
-              showNotice('Update still running — refresh in a minute to see the new build.');
+              showNotice('Update still running - refresh in a minute to see the new build.');
               setUpdateInfo(pending);
-              setUpdateResult({ ok: false, log: s.log || 'No update log yet — the updater may not have started.' });
+              setUpdateResult({ ok: false, log: s.log || 'No update log yet - the updater may not have started.' });
             }
           } catch (err) {
             showNotice(`Update status unavailable: ${err.message}`, 'err');
@@ -861,7 +861,7 @@ export default function App() {
       const ideas = (r.subjects || []).filter(Boolean).slice(0, 10);
       if (!ideas.length) throw new Error('No subject ideas returned.');
       setSubjectIdeas(ideas);
-      showNotice(`${ideas.length} subject ideas ready — click one to use it.`);
+      showNotice(`${ideas.length} subject ideas ready - click one to use it.`);
     } catch (err) {
       showNotice(`AI subjects: ${err.message}`, 'err');
     } finally {
@@ -874,31 +874,31 @@ export default function App() {
     const presets = {
       notice: {
         format: 'PDF', base: `Formal-Notice-${today}`,
-        prompt: 'Write the body of a formal one-page notice from [Company] to [Firstname] [Lastname]. Start with a clear subject line. Write 2-3 short paragraphs: the matter, the action required, and the deadline. Use ++rbc_number6++ as the reference and ++rbc_date++ as the issue date. Output plain text only — no HTML, no markdown, no commentary. The page builder adds the letterhead, reference block, clickable button and action overlay.',
+        prompt: 'Write the body of a formal one-page notice from [Company] to [Firstname] [Lastname]. Start with a clear subject line. Write 2-3 short paragraphs: the matter, the action required, and the deadline. Use ++rbc_number6++ as the reference and ++rbc_date++ as the issue date. Output plain text only - no HTML, no markdown, no commentary. The page builder adds the letterhead, reference block, clickable button and action overlay.',
       },
       invoice: {
         format: 'PDF', base: `Invoice-${today}`,
-        prompt: 'Write a concise invoice body from [Company] to [Firstname] [Lastname]. Include a reference, issue date, due date, line items with description / quantity / amount, subtotal, tax and total due. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable payment button.',
+        prompt: 'Write a concise invoice body from [Company] to [Firstname] [Lastname]. Include a reference, issue date, due date, line items with description / quantity / amount, subtotal, tax and total due. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable payment button.',
       },
       statement: {
         format: 'PDF', base: `Statement-${today}`,
-        prompt: 'Write an account statement body for [Firstname] [Lastname]. Include the statement period, opening balance, a transaction table (date, description, amount), and closing balance. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable button.',
+        prompt: 'Write an account statement body for [Firstname] [Lastname]. Include the statement period, opening balance, a transaction table (date, description, amount), and closing balance. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable button.',
       },
       quote: {
         format: 'PDF', base: `Quote-${today}`,
-        prompt: 'Write a renewal quote body from [Company] to [Firstname] [Lastname]. Include a reference, scope, itemized pricing, total, validity date and payment terms. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable accept button.',
+        prompt: 'Write a renewal quote body from [Company] to [Firstname] [Lastname]. Include a reference, scope, itemized pricing, total, validity date and payment terms. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable accept button.',
       },
       receipt: {
         format: 'PDF', base: `Receipt-${today}`,
-        prompt: 'Write a payment receipt body for [Firstname] [Lastname]. Include the paid date, payment method, reference, itemized lines, total paid and a short thank-you. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable button.',
+        prompt: 'Write a payment receipt body for [Firstname] [Lastname]. Include the paid date, payment method, reference, itemized lines, total paid and a short thank-you. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable button.',
       },
       agreement: {
         format: 'PDF', base: `Agreement-${today}`,
-        prompt: 'Write a service agreement summary between [Company] and [Firstname] [Lastname]. Include the effective date, 4-6 numbered clauses and a signature block. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable review button.',
+        prompt: 'Write a service agreement summary between [Company] and [Firstname] [Lastname]. Include the effective date, 4-6 numbered clauses and a signature block. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable review button.',
       },
       report: {
         format: 'PDF', base: `Report-${today}`,
-        prompt: 'Write a concise monthly report for [Firstname] [Lastname]. Include a KPI summary, 3-5 findings with real-looking numbers, and one recommendation. Output plain text lines only — no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable read button.',
+        prompt: 'Write a concise monthly report for [Firstname] [Lastname]. Include a KPI summary, 3-5 findings with real-looking numbers, and one recommendation. Output plain text lines only - no HTML, no markdown, no commentary. The page builder adds the letterhead and a clickable read button.',
       },
       calendar: {
         format: 'ICS', base: `Calendar-Invite-${today}`,
@@ -1032,7 +1032,7 @@ export default function App() {
       ta.remove();
       showNotice('Copied.');
     } catch {
-      showNotice('Copy failed — select the text and copy it.', 'err');
+      showNotice('Copy failed - select the text and copy it.', 'err');
     }
   }
 
@@ -1064,12 +1064,12 @@ export default function App() {
             context: { tab, subject: draft.subject, html: draft.html, text: draft.text },
           },
         }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('RBC Helper timed out — provider not responding')), 150000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('RBC Helper timed out - provider not responding')), 150000)),
       ]);
       const replyText = String(r.reply || '').trim();
       const actions = r.actions || [];
       if (!replyText && !actions.length) throw new Error('AI provider returned an empty reply.');
-      setChatMsgs([...msgs, { role: 'assistant', content: replyText || 'Done — use the action buttons below.', target: r.target || 'none', actions }]);
+      setChatMsgs([...msgs, { role: 'assistant', content: replyText || 'Done - use the action buttons below.', target: r.target || 'none', actions }]);
       if (r.model && r.model !== chatModel) setChatModel(r.model);
     } catch (err) {
       const message = err.message || 'chat failed';
@@ -1093,7 +1093,7 @@ export default function App() {
         const r = await api(token, '/api/smtp/verify-all', { method: 'POST' });
         const results = r?.results || r;
         const okCount = Array.isArray(results) ? results.filter((x) => x.ok).length : 0;
-        showNotice(`Verify done — ${okCount}/${Array.isArray(results) ? results.length : '?'} live.`);
+        showNotice(`Verify done - ${okCount}/${Array.isArray(results) ? results.length : '?'} live.`);
       } else if (a.id === 'reset_quotas') {
         await Promise.all((a.ids || []).map((id) => api(token, `/api/smtp/accounts/${id}/reset-quota`, { method: 'POST' })));
         showNotice(`Reset ${a.ids?.length || 0} quota(s).`);
@@ -1105,7 +1105,7 @@ export default function App() {
         showNotice('Quota reset.');
       } else if (a.id === 'toggle_account') {
         const acct = (state.smtpAccounts || []).find((x) => x.id === a.accountId);
-        if (!acct) { showNotice('Account not found — refresh and retry.'); return; }
+        if (!acct) { showNotice('Account not found - refresh and retry.'); return; }
         await api(token, `/api/smtp/accounts/${a.accountId}`, {
           method: 'PUT',
           body: { label: acct.label, host: acct.host, port: acct.port, secure: acct.secure, username: acct.username, password: '', fromName: acct.fromName, fromEmail: acct.fromEmail, replyTo: acct.replyTo, enabled: a.enabled, weight: acct.weight, dailyQuota: acct.dailyQuota },
@@ -1118,7 +1118,7 @@ export default function App() {
       } else if (a.id === 'spam_check') {
         const r = await api(token, '/api/spam-check', { method: 'POST', body: { subject: draft.subject, html: draft.html, text: draft.text } });
         const issues = (r.issues || []).slice(0, 8).map((i) => `• ${i.type}${i.word ? ` "${i.word}"` : ''}${i.severity ? ` [${i.severity}]` : ''}`).join('\n');
-        setChatMsgs((m) => [...m, { role: 'assistant', content: `Spam check — score ${r.score ?? '?'}/100${issues ? `\n\n${issues}` : '\n\nNo issues flagged.'}${(r.issues || []).length > 8 ? `\n…and ${r.issues.length - 8} more` : ''}`, target: 'none', actions: [] }]);
+        setChatMsgs((m) => [...m, { role: 'assistant', content: `Spam check - score ${r.score ?? '?'}/100${issues ? `\n\n${issues}` : '\n\nNo issues flagged.'}${(r.issues || []).length > 8 ? `\n…and ${r.issues.length - 8} more` : ''}`, target: 'none', actions: [] }]);
       }
       refresh();
     } catch (err) {
@@ -1283,9 +1283,9 @@ export default function App() {
       const r = await api(token, `/api/campaigns/${id}/queue`, { method: 'POST', body });
       const pf = r.preflight;
       if (pf?.campaignFailed) {
-        showNotice(`Queued ${r.queued}, but no live SMTP senders${pf.dropped?.length ? ` — dropped ${pf.dropped.length} dead` : ''}. Campaign failed.`, 'err');
+        showNotice(`Queued ${r.queued}, but no live SMTP senders${pf.dropped?.length ? ` - dropped ${pf.dropped.length} dead` : ''}. Campaign failed.`, 'err');
       } else if (pf && !pf.skipped) {
-        showNotice(`${r.queued} recipients queued — ${pf.live}/${pf.total} sender(s) live${pf.dropped?.length ? `, ${pf.dropped.length} dead dropped` : ''}.`);
+        showNotice(`${r.queued} recipients queued - ${pf.live}/${pf.total} sender(s) live${pf.dropped?.length ? `, ${pf.dropped.length} dead dropped` : ''}.`);
       } else {
         showNotice(`${r.queued} recipients queued.`);
       }
@@ -1473,7 +1473,7 @@ export default function App() {
     return r.removed || 0;
   }
 
-  // Editor for one contact — a card above the table, so nothing is clipped.
+  // Editor for one contact - a card above the table, so nothing is clipped.
   function recipEditor(r) {
     const tone = !r ? 'ok' : r.suppressed ? 'warn' : (r.custom?.hasMx === 0 || r.custom?.provider === 'No MX' || r.validSyntax === false) ? 'bad' : 'ok';
     const label = !r ? '' : r.suppressed ? 'Suppressed' : (r.custom?.hasMx === 0 || r.custom?.provider === 'No MX') ? 'No MX' : r.validSyntax === false ? 'Invalid' : 'Deliverable';
@@ -1610,13 +1610,13 @@ export default function App() {
 
         {updateInfo && !updating && (
           <div className="upd-side">
-            <button className="nav-item upd-nav" aria-label="Update available — open details" onClick={() => setUpdateOpen((o) => !o)}>
+            <button className="nav-item upd-nav" aria-label="Update available - open details" onClick={() => setUpdateOpen((o) => !o)}>
               <span className="nav-icon" aria-hidden="true">?</span>
               <span>UPDATE</span>
             </button>
             {updateOpen && (
               <div className="upd-side-card">
-                <p>A new Rubicon build is ready — installs and restarts automatically.</p>
+                <p>A new Rubicon build is ready - installs and restarts automatically.</p>
                 {!!(updateInfo.changes || []).length && (
                   <ul>{updateInfo.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
                 )}
@@ -1642,7 +1642,7 @@ export default function App() {
           <div className="sb-net-row">
             <span className="stat-lbl">IP</span>
             <button className={`sb-ip ${ipRevealed ? 'revealed' : ''}`}
-              title={ipRevealed ? 'Click to copy — use for SMTP relay / IP whitelists' : 'Tap to reveal the public IP'}
+              title={ipRevealed ? 'Click to copy - use for SMTP relay / IP whitelists' : 'Tap to reveal the public IP'}
               aria-label={ipRevealed ? 'Copy server public IP' : 'Reveal server public IP'}
               onClick={() => {
                 if (!netInfo?.publicIp) return;
@@ -1705,7 +1705,7 @@ export default function App() {
           <button
             type="button"
             className={`topbar-ai notif-bell${notifUnread ? ' has-unread' : ''}`}
-            title={notifUnread ? `Notifications from Rubicon AI — ${notifUnread} unread` : 'Notifications from Rubicon AI'}
+            title={notifUnread ? `Notifications from Rubicon AI - ${notifUnread} unread` : 'Notifications from Rubicon AI'}
             aria-label={notifUnread ? `Open notifications from Rubicon AI, ${notifUnread} unread` : 'Open notifications from Rubicon AI'}
             onClick={() => {
               setNotifOpen((open) => !open);
@@ -1786,13 +1786,13 @@ export default function App() {
                     <input className="w-input" value={draft.name} onChange={(e) => updateDraft('name', e.target.value)} placeholder="Campaign name" />
 
                     <label className="field-label">SUBJECT</label>
-                    <input className="w-input" value={draft.subject} onChange={(e) => updateDraft('subject', e.target.value)} placeholder="Subject line — placeholders work here" />
+                    <input className="w-input" value={draft.subject} onChange={(e) => updateDraft('subject', e.target.value)} placeholder="Subject line - placeholders work here" />
                     <div className="subject-helper">
                       <button
                         type="button"
                         className="btn-xs subject-ai-btn"
                         disabled={subjectBusy || !(settings.aiEndpoint && settings.aiKey)}
-                        title="AI writes clean subject options from this letter — click one to apply"
+                        title="AI writes clean subject options from this letter - click one to apply"
                         onClick={() => suggestSubjects()}
                       >{subjectBusy ? 'THINKING…' : '✦ SUGGEST SUBJECTS'}</button>
                       {!!subjectIdeas.length && <span className="dim-txt">click a line to apply it</span>}
@@ -1817,7 +1817,7 @@ export default function App() {
                         const templateId = Number(e.target.value);
                         if (!templateId) return;
                         const r = templates.find((t) => t.id === templateId);
-                        if (!r) { showNotice('Template not found — refresh the list.'); return; }
+                        if (!r) { showNotice('Template not found - refresh the list.'); return; }
                         updateDraft('subject', r.subject);
                         updateDraft('preheader', r.preheader);
                         updateDraft('html', r.html);
@@ -1855,7 +1855,7 @@ export default function App() {
                           <button className="btn-sm" onClick={() => setAiPrompt('Optimize this email for inbox placement and avoid spam triggers.')}>OPTIMIZE FOR INBOX</button>
                           <button className="btn-sm" onClick={() => setAiPrompt('Fix any spam triggers in the content.')}>FIX SPAM TRIGGERS</button>
                           <button className="btn-sm" onClick={() => setAiPrompt('Write a preheader (inbox preview text, max 90 chars) for this email.')}>PREHEADER</button>
-                          <button className="btn-sm" onClick={() => setAiPrompt('Generate a professional PDF attachment document related to this letter (invoice, notice, or statement — pick whichever fits the content).')}>DRAFT PDF</button>
+                          <button className="btn-sm" onClick={() => setAiPrompt('Generate a professional PDF attachment document related to this letter (invoice, notice, or statement - pick whichever fits the content).')}>DRAFT PDF</button>
                         </div>
                         <textarea
                           className="ai-prompt-input"
@@ -2031,7 +2031,7 @@ export default function App() {
                                   setSpamFixing(true);
                                   setSpamFix(null);
                                   try {
-                                    const findings = spamIssues.map((i) => `${i.type}${i.word ? ` "${i.word}"` : ''}${i.desc ? ` — ${i.desc}` : ''}`).join('; ');
+                                    const findings = spamIssues.map((i) => `${i.type}${i.word ? ` "${i.word}"` : ''}${i.desc ? ` - ${i.desc}` : ''}`).join('; ');
                                     const res = await aiApi('/api/ai/assist', {
                                       method: 'POST',
                                       body: {
@@ -2057,7 +2057,7 @@ export default function App() {
                                   <button className="btn-sm" onClick={() => {
                                     const field = spamFix.target === 'subject' ? 'subject' : spamFix.target === 'preheader' ? 'preheader' : spamFix.target === 'text' ? 'text' : 'html';
                                     updateDraft(field, spamFix.text);
-                                    showNotice('Applied — re-run the check to verify.');
+                                    showNotice('Applied - re-run the check to verify.');
                                   }}>APPLY ? {spamFix.target.toUpperCase()}</button>
                                 </div>
                                 {(spamFix.target === 'body' || spamFix.target === 'html') && /<\w+[^>]*>/.test(spamFix.text) ? (
@@ -2091,9 +2091,9 @@ export default function App() {
                       };
                       return (
                         <div className="audience-block">
-                          <label className="field-label">AUDIENCE <span className="dim">({eligible} of {state.recipientTotal || 0} eligible — blank = all providers)</span></label>
+                          <label className="field-label">AUDIENCE <span className="dim">({eligible} of {state.recipientTotal || 0} eligible - blank = all providers)</span></label>
                           <div className="provider-chips">
-                            {providers.length === 0 && <span className="dim">no classified recipients — run SORT BY PROVIDER in RECIPIENTS</span>}
+                            {providers.length === 0 && <span className="dim">no classified recipients - run SORT BY PROVIDER in RECIPIENTS</span>}
                             {providers.map((p) => (
                               <button
                                 key={p}
@@ -2179,7 +2179,7 @@ export default function App() {
                                 setSettings(next);
                                 run(async () => {
                                   await api(token, '/api/settings', { method: 'PUT', body: next });
-                                  showNotice(e.target.checked ? 'Scan disclaimer on — letters and PDFs.' : 'Scan disclaimer removed.');
+                                  showNotice(e.target.checked ? 'Scan disclaimer on - letters and PDFs.' : 'Scan disclaimer removed.');
                                   await refresh();
                                 });
                               }} />
@@ -2216,7 +2216,7 @@ export default function App() {
                               if (r.subject && !draft.subject) updateDraft('subject', r.subject);
                               if (r.preheader && !draft.preheader) updateDraft('preheader', r.preheader);
                               pickedLetters.current = [...pickedLetters.current, r.name].slice(-120);
-                              showNotice(`Picked "${r.name}" — ${r.why || 'best fit for this audience'}${r.rotated ? ` · ${pickedLetters.current.length} rotated` : ''}`);
+                              showNotice(`Picked "${r.name}" - ${r.why || 'best fit for this audience'}${r.rotated ? ` · ${pickedLetters.current.length} rotated` : ''}`);
                             })}><Sparkles size={12} /> BEST LETTER FOR AUDIENCE</button>
                           </div>
                         </div>
@@ -2231,11 +2231,11 @@ export default function App() {
                         value=""
                         onChange={(e) => { if (e.target.value) insertPlaceholder(e.target.value); }}
                       >
-                        <option value="">— select a placeholder to insert —</option>
+                        <option value="">- select a placeholder to insert -</option>
                         {PLACEHOLDER_GROUPS.map((g) => (
                           <optgroup key={g.label} label={g.label}>
                             {g.items.map(({ tag, tip }) => (
-                              <option key={tag} value={tag}>{tag} — {tip}</option>
+                              <option key={tag} value={tag}>{tag} - {tip}</option>
                             ))}
                           </optgroup>
                         ))}
@@ -2244,7 +2244,7 @@ export default function App() {
 
                     {/* LETTER TEMPLATE */}
                     <div style={{ marginBottom: 10 }}>
-                      <label className="field-label">LETTER TEMPLATE <span className="dim">(loads subject + body — placeholders render per recipient)</span></label>
+                      <label className="field-label">LETTER TEMPLATE <span className="dim">(loads subject + body - placeholders render per recipient)</span></label>
                       <select className="w-select" value="" onChange={(e) => {
                         const all = [...LETTER_TEMPLATES, ...extraTemplates];
                         const idx = e.target.value === 'random' ? Math.floor(Math.random() * all.length) : Number(e.target.value);
@@ -2254,8 +2254,8 @@ export default function App() {
                         setBodyMode('paste');
                         e.target.value = '';
                       }}>
-                        <option value="">— select a template to load —</option>
-                        <option value="random">⚄ RANDOM — pick one for me</option>
+                        <option value="">- select a template to load -</option>
+                        <option value="random">⚄ RANDOM - pick one for me</option>
                         {LETTER_TEMPLATES.map((t, i) => <option key={i} value={i} disabled={!t.html}>{t.label}</option>)}
                         {extraTemplates.length > 0 && <option disabled>-- {extraTemplates.length} letter imports --</option>}
                         {extraTemplates.map((t, i) => <option key={`x${i}`} value={LETTER_TEMPLATES.length + i}>{t.label}</option>)}
@@ -2273,7 +2273,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* EDITOR TOOLBAR — paste/blocks only, expands on demand */}
+                    {/* EDITOR TOOLBAR - paste/blocks only, expands on demand */}
                     {(bodyMode === 'paste' || bodyMode === 'blocks') && (
                     <div className="tb-wrap">
                       <button type="button" className={`tb-toggle ${toolbarOpen ? 'tb-toggle-on' : ''}`} onClick={() => setToolbarOpen(!toolbarOpen)} aria-expanded={toolbarOpen}>
@@ -2335,7 +2335,7 @@ export default function App() {
                     )}
                     {(bodyMode === 'paste' || bodyMode === 'blocks') && (
                       <>
-                        <label className="field-label">{bodyMode === 'blocks' ? 'BLOCK EDITOR' : 'PASTE EMAIL CONTENT'} <span className="dim">(copy from Gmail/Outlook — keeps images, fonts, links)</span></label>
+                        <label className="field-label">{bodyMode === 'blocks' ? 'BLOCK EDITOR' : 'PASTE EMAIL CONTENT'} <span className="dim">(copy from Gmail/Outlook - keeps images, fonts, links)</span></label>
                         {bodyMode === 'blocks' && (
                           <div className="block-palette">
                             {BLOCK_SNIPPETS.map(([lbl, html]) => (
@@ -2386,7 +2386,7 @@ export default function App() {
                     )}
                     {bodyMode === 'text' && (
                       <>
-                        <label className="field-label">HTML BODY <span className="dim">(optional — leave empty for text-only send)</span></label>
+                        <label className="field-label">HTML BODY <span className="dim">(optional - leave empty for text-only send)</span></label>
                         <textarea className="w-textarea code-ta" rows={8} value={draft.html} onChange={(e) => updateDraft('html', e.target.value)} placeholder="Optional HTML version..." />
                       </>
                     )}
@@ -2419,7 +2419,7 @@ export default function App() {
                         )}
                       </>
                     ) : (
-                      <div className="preview-empty">START TYPING — PREVIEW STREAMS HERE</div>
+                      <div className="preview-empty">START TYPING - PREVIEW STREAMS HERE</div>
                     )}
                     <PreviewAttachments attachments={draft.attachments} />
                     {/* ATTACHMENTS */}
@@ -2464,19 +2464,19 @@ export default function App() {
                   </div>
                   {awMode === 'letter' && (
                   <div className="pane">
-                    <div className="pane-head"><span><RbcMascot size={30} /> AI EMAIL WRITER — RUBICON AI</span></div>
-                    <p className="dim-txt">Describe the letter — the AI drafts it against your current compose content, then apply straight into the draft. Pick a preset or write your own brief.</p>
+                    <div className="pane-head"><span><RbcMascot size={30} /> AI EMAIL WRITER - RUBICON AI</span></div>
+                    <p className="dim-txt">Describe the letter - the AI drafts it against your current compose content, then apply straight into the draft. Pick a preset or write your own brief.</p>
                     <div className="ai-presets">
-                      {[['COLD OUTREACH', 'Write a cold outreach email — short, professional, one clear call to action.'],
-                        ['FOLLOW-UP', 'Write a follow-up email referencing the previous message — polite nudge, same thread feel.'],
-                        ['URGENT NOTICE', 'Write an urgent account notification email — security alert tone, action required, no fear-mongering.'],
-                        ['PROMO BLAST', 'Write a promotional email — punchy benefit-led copy, single offer, strong CTA button text.'],
-                        ['NEWSLETTER', 'Write a newsletter-style update email — scannable sections, friendly expert voice.'],
-                        ['PAYMENT REMINDER', 'Write a payment/invoice reminder email — firm but professional, deadline and amount placeholders.'],
-                        ['WELCOME', 'Write a welcome/onboarding email — warm, sets expectations, first steps + one CTA.'],
-                        ['RE-ENGAGE', 'Write a win-back email to an inactive subscriber — acknowledge the gap, give one reason to return.'],
-                        ['DELIVERY NOTICE', 'Write a package-delivery notification — shipment status, tracking placeholder, clean logistics tone.'],
-                        ['SECURITY ALERT', 'Write an account-security notification — sign-in detected, verify-or-secure CTA, calm authority.'],
+                      {[['COLD OUTREACH', 'Write a cold outreach email - short, professional, one clear call to action.'],
+                        ['FOLLOW-UP', 'Write a follow-up email referencing the previous message - polite nudge, same thread feel.'],
+                        ['URGENT NOTICE', 'Write an urgent account notification email - security alert tone, action required, no fear-mongering.'],
+                        ['PROMO BLAST', 'Write a promotional email - punchy benefit-led copy, single offer, strong CTA button text.'],
+                        ['NEWSLETTER', 'Write a newsletter-style update email - scannable sections, friendly expert voice.'],
+                        ['PAYMENT REMINDER', 'Write a payment/invoice reminder email - firm but professional, deadline and amount placeholders.'],
+                        ['WELCOME', 'Write a welcome/onboarding email - warm, sets expectations, first steps + one CTA.'],
+                        ['RE-ENGAGE', 'Write a win-back email to an inactive subscriber - acknowledge the gap, give one reason to return.'],
+                        ['DELIVERY NOTICE', 'Write a package-delivery notification - shipment status, tracking placeholder, clean logistics tone.'],
+                        ['SECURITY ALERT', 'Write an account-security notification - sign-in detected, verify-or-secure CTA, calm authority.'],
                       ].map(([label, prompt]) => (
                         <button key={label} className="btn-sm" onClick={() => setAwPrompt(prompt)}>{label}</button>
                       ))}
@@ -2567,7 +2567,7 @@ export default function App() {
                   {awMode === 'attachment' && (
                   <div className="pane">
                     <div className="pane-head"><span>AI ATTACHMENT GENERATOR</span></div>
-                    <p className="dim-txt">Describe the document — the AI generates a real file (PDF/ICS/CSV/etc.) and attaches it to the current letter.</p>
+                    <p className="dim-txt">Describe the document - the AI generates a real file (PDF/ICS/CSV/etc.) and attaches it to the current letter.</p>
                     <div className="aw-controls">
                       <div className="aw-ctl">
                         <span className="aw-lbl">FORMAT</span>
@@ -2622,14 +2622,14 @@ export default function App() {
                           },
                         });
                         if (res.attachment) setAwAttachment(res.attachment);
-                        else setAwResult({ text: res.result || '(no file generated — describe the document type more explicitly)', target: 'none' });
+                        else setAwResult({ text: res.result || '(no file generated - describe the document type more explicitly)', target: 'none' });
                       } catch (err) { setAwResult({ text: `Error: ${err.message}`, target: 'none' }); }
                       finally { setAwDocBusy(false); }
                     }}>{awDocBusy ? 'GENERATING...' : 'GENERATE FILE'}</button>
                     {awAttachment && (
                       <div className="ai-response-area aw-file-ready">
                         <div className="ai-response-head">
-                          <span>FILE READY — {awAttachment.filename || 'document'}</span>
+                          <span>FILE READY - {awAttachment.filename || 'document'}</span>
                           <div className="aw-file-actions">
                             <button className="btn-sm" onClick={() => previewGenerated(awAttachment)}>PREVIEW</button>
                             <button className="btn-sm" onClick={() => downloadGenerated(awAttachment)}>DOWNLOAD</button>
@@ -2643,7 +2643,7 @@ export default function App() {
                   )}
                   </div>
 
-                  {/* — RIGHT: LIVE PREVIEW — */}
+                  {/* - RIGHT: LIVE PREVIEW - */}
                   <div className="pane preview-pane aw-preview">
                     <div className="pane-head"><span>LIVE PREVIEW</span>{draft.subject && <span className="dim">{draft.subject}</span>}</div>
                     {awMode === 'letter' ? (
@@ -2673,7 +2673,7 @@ export default function App() {
                           <iframe title="Draft Preview" sandbox="" srcDoc={plainPreviewDoc(draft.text)} className="preview-frame" />
                         </div>
                       ) : (
-                        <div className="preview-empty">WRITE — PREVIEW RENDERS HERE</div>
+                        <div className="preview-empty">WRITE - PREVIEW RENDERS HERE</div>
                       )
                     ) : (
                       <>
@@ -2686,7 +2686,7 @@ export default function App() {
                             <iframe title="Draft Preview" sandbox="allow-scripts" srcDoc={fitPreviewDoc(plainPreviewDoc(draft.text))} className="preview-frame" />
                           </div>
                         ) : (
-                        <div className="preview-empty">WRITE — PREVIEW RENDERS HERE</div>
+                        <div className="preview-empty">WRITE - PREVIEW RENDERS HERE</div>
                         )}
                         {awAttachment ? (
                           <div className="aw-file-card">
@@ -2695,7 +2695,7 @@ export default function App() {
                             <div className="dim">{awAttachment.contentType || 'file'} · {Math.round(((awAttachment.data || '').length * 3) / 4096)}KB</div>
                           </div>
                         ) : (
-                          <div className="preview-empty">GENERATE — FILE CARD APPEARS BELOW THE LETTER</div>
+                          <div className="preview-empty">GENERATE - FILE CARD APPEARS BELOW THE LETTER</div>
                         )}
                       </>
                     )}
@@ -2709,11 +2709,11 @@ export default function App() {
                 <div className="two-col">
                   <div className="pane">
                     <div className="pane-head"><span>1. Add your contacts</span></div>
-                    <p className="dim-txt">Any format works — CSV with <code>email</code> column, or a plain list (one per line, comma/colon separated). Optional columns: <code>first_name</code>, <code>last_name</code>, <code>company</code>.</p>
+                    <p className="dim-txt">Any format works - CSV with <code>email</code> column, or a plain list (one per line, comma/colon separated). Optional columns: <code>first_name</code>, <code>last_name</code>, <code>company</code>.</p>
                     <input type="file" accept=".csv,text/csv" className="w-input" onChange={(e) => run(async () => { const f = e.target.files[0]; if (f) setCsv(await f.text()); })} />
                     <textarea className="w-textarea code-ta" rows={12} value={csv} onChange={(e) => setCsv(e.target.value)} />
-                    <label className="field-label" htmlFor="import-list-name">LIST NAME <span className="dim">— pick an existing name to merge, or type a new one</span></label>
-                    <input id="import-list-name" className="w-input" list="rbc-lists" placeholder="e.g. Outlook Leads — June" value={importList}
+                    <label className="field-label" htmlFor="import-list-name">LIST NAME <span className="dim">- pick an existing name to merge, or type a new one</span></label>
+                    <input id="import-list-name" className="w-input" list="rbc-lists" placeholder="e.g. Outlook Leads - June" value={importList}
                       onChange={(e) => setImportList(e.target.value)} />
                     <datalist id="rbc-lists">{(state.lists || []).map((l) => <option key={l.name} value={l.name} />)}</datalist>
                     <label className="check-row">
@@ -2723,7 +2723,7 @@ export default function App() {
                     <button className="btn-primary" disabled={busy || !consentConfirmed || !importList.trim()} onClick={() => run(async () => {
                       const merged = (state.lists || []).some((l) => l.name.toLowerCase() === importList.trim().toLowerCase());
                       const r = await api(token, '/api/recipients/import', { method: 'POST', body: { csv, consentConfirmed, list: importList.trim() } });
-                      showNotice(`${r.imported} ${merged ? 'merged into' : 'imported to'} "${r.list}" — ${r.errors.length} rejected.`);
+                      showNotice(`${r.imported} ${merged ? 'merged into' : 'imported to'} "${r.list}" - ${r.errors.length} rejected.`);
                       setCsv(''); setConsentConfirmed(false);
                       await refresh();
                     })}>IMPORT LIST</button>
@@ -2737,12 +2737,12 @@ export default function App() {
                           const bad = r.results.filter((x) => !x.hasMx || x.disposable || x.roleBased);
                           setVerifyResults(r.results);
                           const removed = await cleanUnverified(true);
-                          showNotice(`Verified ${r.results.length} — ${bad.length} flagged, ${removed} unverified removed.`);
+                          showNotice(`Verified ${r.results.length} - ${bad.length} flagged, ${removed} unverified removed.`);
                         })}>Check addresses</button>
                         <button className="btn-xs" disabled={busy || !state.recipientTotal} onClick={() => run(async () => {
                           const r = await api(token, '/api/recipients/classify', { method: 'POST', body: {} });
                           const removed = await cleanUnverified(true);
-                          showNotice(`Grouped ${r.classified} contacts into ${Object.keys(r.counts).length} provider buckets${removed ? ` — removed ${removed} unverified` : ''}.`);
+                          showNotice(`Grouped ${r.classified} contacts into ${Object.keys(r.counts).length} provider buckets${removed ? ` - removed ${removed} unverified` : ''}.`);
                         })}>Group by provider</button>
                         <button className="btn-xs" disabled={busy || !state.recipientTotal} onClick={() => run(async () => {
                           const removed = await cleanUnverified();
@@ -2824,7 +2824,7 @@ export default function App() {
                             ...opsLog.map((l, i) => ({ t: l.at.getTime(), txt: `${l.type === 'err' ? '?' : '?'} ${l.msg}`, err: l.type === 'err', k: `n${i}` })),
                             ...(state.events || []).filter(isRecipientEvent).map((e, i) => ({ t: e.ts || 0, txt: eventLine(e), err: false, k: `e${i}` })),
                           ].sort((a, b) => a.t - b.t).slice(-40);
-                          if (!feed.length) return <div className="ops-line dim">No actions yet — VERIFY DNS, SORT, PULL or IMPORT logs here live.</div>;
+                          if (!feed.length) return <div className="ops-line dim">No actions yet - VERIFY DNS, SORT, PULL or IMPORT logs here live.</div>;
                           return feed.map((l) => (
                             <div key={l.k} className={`ops-line ${l.err ? 'ops-err' : ''}`}>
                               <span className="dim">{new Date(l.t).toLocaleTimeString()}</span> {l.txt}
@@ -2855,7 +2855,7 @@ export default function App() {
                     </div>
                     {verifyResults && (
                       <div className="verify-panel">
-                        <div className="verify-head">DNS VERIFY — {verifyResults.length} checked <button className="btn-xs" aria-label="Close verify results" onClick={() => setVerifyResults(null)}>✕</button></div>
+                        <div className="verify-head">DNS VERIFY - {verifyResults.length} checked <button className="btn-xs" aria-label="Close verify results" onClick={() => setVerifyResults(null)}>✕</button></div>
                         <div className="tbl-wrap" style={{maxHeight:220}}>
                           <table className="w-table">
                             <thead><tr><th>EMAIL</th><th>MX</th><th>PROVIDER</th><th>FLAGS</th></tr></thead>
@@ -2863,7 +2863,7 @@ export default function App() {
                               {verifyResults.slice(0, 200).map((v) => (
                                 <tr key={v.email}>
                                   <td>{v.email}</td>
-                                  <td className="dim">{v.hasMx ? v.mx : '—'}</td>
+                                  <td className="dim">{v.hasMx ? v.mx : '-'}</td>
                                   <td>{v.provider}</td>
                                   <td>{[!v.hasMx && 'NO-MX', v.disposable && 'DISPOSABLE', v.roleBased && 'ROLE'].filter(Boolean).map((f) => <span key={f} className="badge badge-fail" style={{marginRight:4}}>{f}</span>)}</td>
                                 </tr>
@@ -2893,11 +2893,11 @@ export default function App() {
                                   </span>
                                 </td>
                                 <td>
-                                  <input className="cell-edit" defaultValue={[r.firstName, r.lastName].filter(Boolean).join(' ')} placeholder="—" aria-label={`Edit name for ${r.email}`}
+                                  <input className="cell-edit" defaultValue={[r.firstName, r.lastName].filter(Boolean).join(' ')} placeholder="-" aria-label={`Edit name for ${r.email}`}
                                     onBlur={(e) => { const v = e.target.value.trim(); const cur = [r.firstName, r.lastName].filter(Boolean).join(' '); if (v !== cur) { const parts = v.split(/\s+/); saveRecipField(r, { firstName: parts.shift() || '', lastName: parts.join(' ') }); } }} />
                                   {r.company && <span className="contact-company">{r.company}</span>}
                                 </td>
-                                <td><input className="cell-edit cell-edit-list" list="rbc-lists" defaultValue={r.list || ''} placeholder="—" aria-label={`Edit list for ${r.email}`}
+                                <td><input className="cell-edit cell-edit-list" list="rbc-lists" defaultValue={r.list || ''} placeholder="-" aria-label={`Edit list for ${r.email}`}
                                   onBlur={(e) => { const v = e.target.value.trim(); if (v !== (r.list || '')) saveRecipField(r, { list: v }); }} /></td>
                                 <td><span className={`contact-status ${tone}`}>{label}</span></td>
                                 <td><div className="act-row">
@@ -2924,16 +2924,16 @@ export default function App() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div className="pane">
                     <div className="pane-head"><span>Clean up a messy list</span></div>
-                    <p className="dim-txt">Paste anything — commas, new lines, mixed text. We pull out the emails, remove duplicates, check the syntax and group them by provider. Nothing is imported; copy what you need.</p>
+                    <p className="dim-txt">Paste anything - commas, new lines, mixed text. We pull out the emails, remove duplicates, check the syntax and group them by provider. Nothing is imported; copy what you need.</p>
                     <textarea className="w-textarea code-ta" rows={9} value={sorterInput} onChange={(e) => setSorterInput(e.target.value)}
-                      placeholder={'john@gmail.com, jane@company.com\ninfo@domain.org; "Name" <user@outlook.com>\nadmin@site.net — anything goes, the sorter extracts the emails'} />
+                      placeholder={'john@gmail.com, jane@company.com\ninfo@domain.org; "Name" <user@outlook.com>\nadmin@site.net - anything goes, the sorter extracts the emails'} />
                     <div className="btn-row" style={{ marginTop: 10 }}>
                       <button className="btn-primary" disabled={sorterBusy || !sorterInput.trim()} onClick={async () => {
                         setSorterBusy(true); setSorterResult(null);
                         try { setSorterResult(await api(token, '/api/sorter', { method: 'POST', body: { text: sorterInput } })); }
                         catch (err) { showNotice(`Sort failed: ${err.message}`, 'err'); }
                         finally { setSorterBusy(false); }
-                      }}>{sorterBusy ? 'SORTING — MX lookups…' : 'SORT LIST'}</button>
+                      }}>{sorterBusy ? 'SORTING - MX lookups…' : 'SORT LIST'}</button>
                       <label className="btn-sm" style={{ margin: 0, cursor: 'pointer' }}>IMPORT FILE
                         <input type="file" accept=".txt,.csv,.tsv,.eml,.lst,.json,.log,text/*,*/*" style={{ display: 'none' }} onChange={async (e) => {
                           const f = e.target.files[0];
@@ -2945,8 +2945,8 @@ export default function App() {
                     </div>
                     {(sorterBusy || (state?.events || []).some((e) => e.kind === 'sorter')) && (
                       <div className="pane" style={{ marginTop: 14, padding: '10px 12px' }}>
-                        <div className="pane-head"><span>SORT CONSOLE — LIVE</span><span className="dim">{sorterBusy ? 'streaming' : 'last run'}</span></div>
-                        <LiveConsole events={(state?.events || []).filter((e) => e.kind === 'sorter')} empty="AWAITING SORT EVENTS — SORT, VERIFY, MX PASS" />
+                        <div className="pane-head"><span>SORT CONSOLE - LIVE</span><span className="dim">{sorterBusy ? 'streaming' : 'last run'}</span></div>
+                        <LiveConsole events={(state?.events || []).filter((e) => e.kind === 'sorter')} empty="AWAITING SORT EVENTS - SORT, VERIFY, MX PASS" />
                       </div>
                     )}
                   </div>
@@ -3011,14 +3011,14 @@ export default function App() {
 
                       {!!(sorterResult.judged || []).length && (
                         <div className="pane">
-                          <div className="pane-head"><span>WEBMAIL JUDGERS — STACK DETECTED ({sorterResult.judged.length})</span></div>
+                          <div className="pane-head"><span>WEBMAIL JUDGERS - STACK DETECTED ({sorterResult.judged.length})</span></div>
                           <table className="w-table"><thead><tr><th>DOMAIN</th><th>STACK</th><th>EMAILS</th><th>MX</th></tr></thead><tbody>
                             {sorterResult.judged.map((j) => (
                               <tr key={j.domain}>
                                 <td>{j.domain}</td>
                                 <td className={j.stack === 'OWA/Exchange' ? 'cyan-txt' : j.stack === 'Zimbra' ? 'green-txt' : 'dim'}>{j.stack.toUpperCase()}</td>
                                 <td>{j.count}</td>
-                                <td className="dim">{j.mx || '—'}</td>
+                                <td className="dim">{j.mx || '-'}</td>
                               </tr>
                             ))}
                           </tbody></table>
@@ -3085,18 +3085,18 @@ export default function App() {
                   ))}
                 </div>
                 {/* -- SECTION: SENDING ACCOUNTS -- */}
-                <div className="email-section" id="smtp-accounts">01 · SENDING ACCOUNTS — who sends</div>
+                <div className="email-section" id="smtp-accounts">01 · SENDING ACCOUNTS - who sends</div>
 
                 {/* SMTP ACCOUNT POOL */}
                 <div className="pane">
-                  <div className="pane-head"><span>ACCOUNT POOL — ROTATION & FAILOVER</span>
+                  <div className="pane-head"><span>ACCOUNT POOL - ROTATION & FAILOVER</span>
                     <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
                       <button className="btn-sm" onClick={() => { setSmtpImportOpen(!smtpImportOpen); setMsRtImportOpen(false); }}>Add SMTP sender</button>
                       <button className="btn-sm" onClick={() => { setMsRtImportOpen(!msRtImportOpen); setSmtpImportOpen(false); }}>Import Microsoft mailbox</button>
                       <button className="btn-sm" disabled={busy} onClick={() => run(async () => {
                         const r = await api(token, '/api/smtp/verify-all', { method: 'POST' });
                         const dead = (r.results || []).filter((x) => !x.ok);
-                        showNotice(dead.length ? `${r.live}/${r.total} live — ${dead.length} dead cooled 6h.` : `All ${r.total} accounts verified live.`);
+                        showNotice(dead.length ? `${r.live}/${r.total} live - ${dead.length} dead cooled 6h.` : `All ${r.total} accounts verified live.`);
                         await refresh();
                       })}>Check all senders</button>
                       <button className="btn-sm btn-danger" disabled={busy || !selectedAccts.length} onClick={async () => {
@@ -3126,7 +3126,7 @@ export default function App() {
                     <div className="cfg-block" style={{marginBottom:12}}>
                       <div className="cfg-block-title">IMPORT SMTP ACCOUNTS</div>
                       <p className="dim-txt">
-                        One per line — <code>server|port|user|pass|from</code>. Separators: <code>|</code> <code>,</code> <code>;</code> <code>:</code> or tab.
+                        One per line - <code>server|port|user|pass|from</code>. Separators: <code>|</code> <code>,</code> <code>;</code> <code>:</code> or tab.
                         <code>from</code> is optional and <b>defaults to the username</b>. Blank password = unauthenticated relay.
                       </p>
                       <textarea className="w-textarea code-ta" rows={6} value={smtpImportData} onChange={(e) => setSmtpImportData(e.target.value)}
@@ -3144,7 +3144,7 @@ export default function App() {
                         <button className="btn-sm" disabled={busy || !smtpImportData.trim()} onClick={() => run(async () => {
                           const r = await api(token, '/api/smtp/accounts/import', { method: 'POST', body: { data: smtpImportData, dailyQuota: smtpImportQuota } });
                           setSmtpImportResults(r.results || []);
-                          showNotice(r.imported || r.updated ? `SMTP import — ${r.imported} added, ${r.updated} updated, ${r.failed} failed.` : `SMTP import failed — ${r.failed} line(s). See details below.`, r.imported || r.updated ? 'ok' : 'err');
+                          showNotice(r.imported || r.updated ? `SMTP import - ${r.imported} added, ${r.updated} updated, ${r.failed} failed.` : `SMTP import failed - ${r.failed} line(s). See details below.`, r.imported || r.updated ? 'ok' : 'err');
                           if (r.imported || r.updated) setSmtpImportData('');
                           await refresh();
                         })}>IMPORT</button>
@@ -3154,7 +3154,7 @@ export default function App() {
                           {smtpImportResults.map((r, i) => (
                             <div key={i} className={r.ok ? 'dim-txt' : 'red-txt'}>{r.ok
                               ? `${r.updated ? '? updated' : '?'} #${r.id} ${r.email}`
-                              : `✗ ${r.error}${r.line ? ' — ' + r.line : ''}`}</div>
+                              : `✗ ${r.error}${r.line ? ' - ' + r.line : ''}`}</div>
                           ))}
                         </div>
                       )}
@@ -3163,12 +3163,12 @@ export default function App() {
                   {msRtImportOpen && (
                     <div className="cfg-block" style={{marginBottom:12}}>
                       <div className="cfg-block-title">IMPORT MS REFRESH-TOKEN MAILBOXES</div>
-                      <p className="dim-txt">One per line — <code>client_id:refresh_token</code>, <code>email:client_id:rt</code>, <code>email:client_id:tenant_id:rt</code>, app creds <code>client_id:client_secret:tenant_id</code> (optionally +mailbox email), a <b>bare refresh token</b> (<code>1.xxx</code> or <code>M.C…</code> — tenant and client are read from the token itself), JSON dumps <code>{'{"access_token":"eyJ…","refresh_token":"…","mail_refresh_token":"…"}'}</code> (client + tenant harvested from the JWT, both tokens tried), or a <code>rubicon_backup</code> file. App creds without a mailbox import <b>every mailbox in the tenant</b> (needs User.Read.All). All send via Graph sendMail inside the normal rotation.</p>
+                      <p className="dim-txt">One per line - <code>client_id:refresh_token</code>, <code>email:client_id:rt</code>, <code>email:client_id:tenant_id:rt</code>, app creds <code>client_id:client_secret:tenant_id</code> (optionally +mailbox email), a <b>bare refresh token</b> (<code>1.xxx</code> or <code>M.C…</code> - tenant and client are read from the token itself), JSON dumps <code>{'{"access_token":"eyJ…","refresh_token":"…","mail_refresh_token":"…"}'}</code> (client + tenant harvested from the JWT, both tokens tried), or a <code>rubicon_backup</code> file. App creds without a mailbox import <b>every mailbox in the tenant</b> (needs User.Read.All). All send via Graph sendMail inside the normal rotation.</p>
                       <textarea className="w-textarea code-ta" rows={5} value={msRtData} onChange={(e) => setMsRtData(e.target.value)} placeholder="9e5f94bc-e8b4-4d4e-8c0a-… : M.C540_BAY…" />
                       <div className="form-grid" style={{marginTop:8}}>
-                        <div><label className="field-label">MAILBOX EMAIL <span className="dim">(optional — helps resolve a bare RT)</span></label><input className="w-input" value={msRtEmail} onChange={(e) => setMsRtEmail(e.target.value)} placeholder="you@company.com" /></div>
-                        <div><label className="field-label">TENANT ID <span className="dim">(optional — bare RT already carries it)</span></label><input className="w-input" value={msRtTenant} onChange={(e) => setMsRtTenant(e.target.value)} placeholder="contoso.onmicrosoft.com or GUID" /></div>
-                        <div><label className="field-label">CLIENT ID <span className="dim">(optional — bare RT already carries it)</span></label><input className="w-input" value={msRtClientId} onChange={(e) => setMsRtClientId(e.target.value)} placeholder="the app the token was issued to" /></div>
+                        <div><label className="field-label">MAILBOX EMAIL <span className="dim">(optional - helps resolve a bare RT)</span></label><input className="w-input" value={msRtEmail} onChange={(e) => setMsRtEmail(e.target.value)} placeholder="you@company.com" /></div>
+                        <div><label className="field-label">TENANT ID <span className="dim">(optional - bare RT already carries it)</span></label><input className="w-input" value={msRtTenant} onChange={(e) => setMsRtTenant(e.target.value)} placeholder="contoso.onmicrosoft.com or GUID" /></div>
+                        <div><label className="field-label">CLIENT ID <span className="dim">(optional - bare RT already carries it)</span></label><input className="w-input" value={msRtClientId} onChange={(e) => setMsRtClientId(e.target.value)} placeholder="the app the token was issued to" /></div>
                       </div>
                       <div style={{display:'flex',alignItems:'center',gap:10,marginTop:8,flexWrap:'wrap'}}>
                         <label className="btn-sm" style={{margin:0,cursor:'pointer'}}>SELECT FILE
@@ -3183,7 +3183,7 @@ export default function App() {
                         <button className="btn-sm" disabled={busy || !msRtData.trim()} onClick={() => run(async () => {
                           const r = await api(token, '/api/smtp/accounts/import-ms', { method: 'POST', body: { data: msRtData, quota: msRtQuota, tenant: msRtTenant.trim(), clientId: msRtClientId.trim(), email: msRtEmail.trim() } });
                           setMsRtResults(r.results || []);
-                          showNotice(r.imported ? `Imported ${r.imported} mailbox(es) — ${r.failed} failed.` : `Import failed — ${r.failed} line(s). See details below.`, r.imported ? 'ok' : 'err');
+                          showNotice(r.imported ? `Imported ${r.imported} mailbox(es) - ${r.failed} failed.` : `Import failed - ${r.failed} line(s). See details below.`, r.imported ? 'ok' : 'err');
                           if (r.imported) { setMsRtData(''); setMsRtTenant(''); setMsRtClientId(''); setMsRtEmail(''); }
                           await refresh();
                         })}>IMPORT</button>
@@ -3193,13 +3193,13 @@ export default function App() {
                           {msRtResults.map((r, i) => (
                             <div key={i} className={r.ok ? 'dim-txt' : 'red-txt'}>{r.ok
                               ? (r.note ? <span style={{ color: 'var(--yellow)' }}>? {r.note}</span> : `? #${r.id} ${r.email} (${r.name})`)
-                              : `✗ ${r.error}${r.email ? ' — ' + r.email : ''}${r.line ? ' — ' + r.line : ''}`}</div>
+                              : `✗ ${r.error}${r.email ? ' - ' + r.email : ''}${r.line ? ' - ' + r.line : ''}`}</div>
                           ))}
                         </div>
                       )}
                     </div>
                   )}
-                  <p className="dim-txt">Sends rotate across enabled accounts; failures cool an account down and fail over to the next. VERIFY ALL handshakes every account — dead ones drop out of rotation for 6h. The legacy config above acts as fallback when the pool is empty.</p>
+                  <p className="dim-txt">Sends rotate across enabled accounts; failures cool an account down and fail over to the next. VERIFY ALL handshakes every account - dead ones drop out of rotation for 6h. The legacy config above acts as fallback when the pool is empty.</p>
                   {!!(state.smtpAccounts || []).length && (
                     <details className="account-picker" style={{ marginBottom: 10 }}>
                       <summary>
@@ -3219,7 +3219,7 @@ export default function App() {
                         {state.smtpAccounts.map((a) => {
                           const cur = settings.poolAccountIds || [];
                           return (
-                            <label className="check-row" key={a.id} title={a.enabled ? `${a.username} — ${a.fromEmail || 'no from set'}` : `${a.username} (disabled)`}>
+                            <label className="check-row" key={a.id} title={a.enabled ? `${a.username} - ${a.fromEmail || 'no from set'}` : `${a.username} (disabled)`}>
                               <input type="checkbox" checked={cur.includes(a.id)} onChange={() => {
                                 const next = cur.includes(a.id) ? cur.filter((x) => x !== a.id) : [...cur, a.id];
                                 setSettings({ ...settings, poolAccountIds: next });
@@ -3232,7 +3232,7 @@ export default function App() {
                           <button type="button" className="btn-xs" onClick={() => setSettings({ ...settings, poolAccountIds: [] })}>ALL</button>
                         </div>
                       </div>
-                      <p className="dim-txt" style={{ fontSize: 10, margin: '0 10px 8px' }}>Picks who can send — hit SAVE SETTINGS to persist. Campaigns can narrow it further per-send.</p>
+                      <p className="dim-txt" style={{ fontSize: 10, margin: '0 10px 8px' }}>Picks who can send - hit SAVE SETTINGS to persist. Campaigns can narrow it further per-send.</p>
                     </details>
                   )}
                   {!!(state.smtpAccounts || []).length && (
@@ -3274,11 +3274,11 @@ export default function App() {
                               </div>
                               <div className="dim-txt pool-host">{a.host}:{a.port}{a.secure ? ' · TLS' : ''}</div>
                             </td>
-                            <td className="dim">{a.username || '—'}</td>
-                            <td className="dim">{a.fromEmail || a.username || '—'}</td>
+                            <td className="dim">{a.username || '-'}</td>
+                            <td className="dim">{a.fromEmail || a.username || '-'}</td>
                             <td className="dim" style={{whiteSpace:'nowrap'}}>{a.dailyQuota ? `${a.sentToday}/${a.dailyQuota}` : '8'}{a.sentToday > 0 ? <button className="btn-xs" style={{marginLeft:6}} title="Reset daily counter" aria-label="Reset daily quota counter" onClick={() => run(async () => { await api(token, `/api/smtp/accounts/${a.id}/reset-quota`, { method: 'POST' }); await refresh(); })}>?</button> : null}</td>
                             <td>
-                              <span className={`badge ${needsMsReauth(a) ? 'badge-fail' : a.enabled ? 'badge-ok' : 'badge-def'}`} title={needsMsReauth(a) ? 'Refresh token revoked — re-import a fresh token for this mailbox' : undefined}>{needsMsReauth(a) ? 'REAUTH' : a.cooldownUntil && a.cooldownUntil > new Date().toISOString() ? 'COOLDOWN' : a.enabled ? 'ACTIVE' : 'OFF'}</span>{a.fails ? <span className="dim"> ({a.fails}f)</span> : null}
+                              <span className={`badge ${needsMsReauth(a) ? 'badge-fail' : a.enabled ? 'badge-ok' : 'badge-def'}`} title={needsMsReauth(a) ? 'Refresh token revoked - re-import a fresh token for this mailbox' : undefined}>{needsMsReauth(a) ? 'REAUTH' : a.cooldownUntil && a.cooldownUntil > new Date().toISOString() ? 'COOLDOWN' : a.enabled ? 'ACTIVE' : 'OFF'}</span>{a.fails ? <span className="dim"> ({a.fails}f)</span> : null}
                               {a.lastError ? <div className="red-txt" style={{fontSize:11}} title={a.lastError}>{a.lastError.slice(0, 70)}</div>
                                 : a.lastCheck ? <div className="dim-txt" style={{fontSize:11}}>ok {new Date(a.lastCheck).toLocaleTimeString()}</div> : null}
                             </td>
@@ -3286,7 +3286,7 @@ export default function App() {
                               <div className="act-row">
                                 <button className="btn-xs btn-test" title="Test this account now" onClick={() => run(async () => {
                                   const r = await api(token, `/api/smtp/accounts/${a.id}/verify`, { method: 'POST' });
-                                  showNotice(r.ok ? `#${a.id} ${a.label || a.username} live${r.host ? ` @ ${r.host}` : ''}.` : `#${a.id} ${a.label || a.username} failed — ${r.error || 'unknown error'}`, r.ok ? 'ok' : 'err');
+                                  showNotice(r.ok ? `#${a.id} ${a.label || a.username} live${r.host ? ` @ ${r.host}` : ''}.` : `#${a.id} ${a.label || a.username} failed - ${r.error || 'unknown error'}`, r.ok ? 'ok' : 'err');
                                   await refresh();
                                 })}>TEST</button>
                                 <button className="btn-xs" onClick={() => {
@@ -3295,11 +3295,11 @@ export default function App() {
                                 }}>EDIT</button>
                                 <button className="btn-xs" onClick={() => run(async () => { await api(token, `/api/smtp/accounts/${a.id}`, { method: 'PUT', body: { label: a.label, host: a.host, port: a.port, secure: a.secure, username: a.username, fromName: a.fromName, fromEmail: a.fromEmail, replyTo: a.replyTo, weight: a.weight, enabled: !a.enabled } }); await refresh(); })}>{a.enabled ? 'DISABLE' : 'ENABLE'}</button>
                                 {a.authType?.startsWith('ms_') && <button className="btn-xs" title="Extract this mailbox's contacts into a mail list" onClick={() => startExtract(a)}>EXTRACT</button>}
-                                {a.authType?.startsWith('ms_') && <button className="btn-xs" title="Probe for admin rights — if the credential can read the org directory, every eligible mailbox gets imported" onClick={() => run(async () => {
+                                {a.authType?.startsWith('ms_') && <button className="btn-xs" title="Probe for admin rights - if the credential can read the org directory, every eligible mailbox gets imported" onClick={() => run(async () => {
                                   const r = await api(token, `/api/smtp/accounts/${a.id}/probe`, { method: 'POST' });
                                   showNotice(r.admin
-                                    ? `Admin credential — org takeover: ${r.imported} mailbox(es) imported (org size ${r.orgSize})`
-                                    : `No admin rights${r.error ? ` — ${r.error}` : ' — single mailbox stays'}`, r.admin ? 'ok' : 'err');
+                                    ? `Admin credential - org takeover: ${r.imported} mailbox(es) imported (org size ${r.orgSize})`
+                                    : `No admin rights${r.error ? ` - ${r.error}` : ' - single mailbox stays'}`, r.admin ? 'ok' : 'err');
                                   await refresh();
                                 })}>PROBE</button>}
                                 <button className="btn-xs btn-danger" onClick={async () => { if (await uiConfirm(`Delete account ${a.label || a.username}?`, { title: 'DELETE SMTP ACCOUNT', danger: true, confirmLabel: 'DELETE' })) run(async () => { await api(token, `/api/smtp/accounts/${a.id}`, { method: 'DELETE' }); await refresh(); }); }}>DEL</button>
@@ -3307,7 +3307,7 @@ export default function App() {
                             </td>
                           </tr>
                         ))}
-                        {!(state.smtpAccounts || []).length && <tr><td colSpan={7} className="dim" style={{textAlign:'center'}}>No senders yet — add one below, or import a Microsoft mailbox above.</td></tr>}
+                        {!(state.smtpAccounts || []).length && <tr><td colSpan={7} className="dim" style={{textAlign:'center'}}>No senders yet - add one below, or import a Microsoft mailbox above.</td></tr>}
                       </tbody>
                     </table>
                   </div>
@@ -3319,7 +3319,7 @@ export default function App() {
                       <div><label className="field-label">HOST</label><input className="w-input" value={acctForm.host} onChange={(e) => setAcctForm({ ...acctForm, host: e.target.value })} /></div>
                       <div><label className="field-label">PORT</label><input className="w-input" type="number" value={acctForm.port} onChange={(e) => setAcctForm({ ...acctForm, port: Number(e.target.value) })} /></div>
                       <div><label className="field-label">USERNAME</label><input className="w-input" value={acctForm.username} onChange={(e) => { const u = e.target.value; setAcctForm((f) => ({ ...f, username: u, fromEmail: (!f.fromEmail || f.fromEmail === f.username) ? u : f.fromEmail })); }} /></div>
-                      <div><label className="field-label">PASSWORD {editingAcct ? <span className="dim">(blank = keep)</span> : <span className="dim">(blank = no auth — IP allowlist relays)</span>}</label><input className="w-input" type="password" value={acctForm.password} onChange={(e) => setAcctForm({ ...acctForm, password: e.target.value })} /></div>
+                      <div><label className="field-label">PASSWORD {editingAcct ? <span className="dim">(blank = keep)</span> : <span className="dim">(blank = no auth - IP allowlist relays)</span>}</label><input className="w-input" type="password" value={acctForm.password} onChange={(e) => setAcctForm({ ...acctForm, password: e.target.value })} /></div>
                       {editingAccount?.authType === 'ms_rt' && (
                         <div><label className="field-label">REFRESH TOKEN <span className="dim">(paste a fresh token; blank = keep)</span></label><input className="w-input" type="password" value={acctForm.refreshToken || ''} onChange={(e) => setAcctForm({ ...acctForm, refreshToken: e.target.value })} placeholder="1//0g... or fresh MS RT" /></div>
                       )}
@@ -3344,19 +3344,19 @@ export default function App() {
                 </div>
 
                 {/* -- SECTION: OUTGOING CONNECTION -- */}
-                <div className="email-section" id="smtp-connection">02 · OUTGOING CONNECTION — single mailbox fallback</div>
+                <div className="email-section" id="smtp-connection">02 · OUTGOING CONNECTION - single mailbox fallback</div>
 
 <div className="pane narrow-pane">
                   <div className="pane-head"><span>Backup SMTP <span className="dim">(optional)</span></span></div>
                   <p className="dim-txt">Only used when Send Mode is <strong>SMTP</strong> and the account pool above is empty. Password is encrypted. Leave blank to keep existing.</p>
                   <div style={{marginBottom:14}}>
-                    <label className="field-label">PROVIDER PRESET <span className="dim">(auto-fills host/port — then enter your credentials)</span></label>
+                    <label className="field-label">PROVIDER PRESET <span className="dim">(auto-fills host/port - then enter your credentials)</span></label>
                     <select className="w-select" value="" onChange={(e) => {
                       const p = SMTP_PRESETS[e.target.value];
                       if (p) setSmtp({ ...smtp, host: p.host, port: p.port, secure: p.secure });
                       e.target.value = '';
                     }}>
-                      <option value="">— select provider —</option>
+                      <option value="">- select provider -</option>
                       {Object.entries(SMTP_PRESETS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                     </select>
                   </div>
@@ -3372,7 +3372,7 @@ export default function App() {
                   </div>
                   <label className="check-row">
                     <input type="checkbox" checked={smtp.secure} onChange={(e) => setSmtp({ ...smtp, secure: e.target.checked })} />
-                    <span>Implicit TLS — auto-set by port (465=TLS, 587=STARTTLS)</span>
+                    <span>Implicit TLS - auto-set by port (465=TLS, 587=STARTTLS)</span>
                   </label>
                   <div className="btn-row" style={{ alignItems: 'center' }}>
                     <button className="btn-primary" disabled={busy} onClick={() => run(async () => { await api(token, '/api/smtp', { method: 'PUT', body: smtp }); showNotice('SMTP saved.'); await refresh(); })}>SAVE SMTP</button>
@@ -3386,7 +3386,7 @@ export default function App() {
                 </div>
 
                 <div className="pane">
-                  <div className="pane-head"><span>PROXY ROUTING <span className="dim">— optional</span></span></div>
+                  <div className="pane-head"><span>PROXY ROUTING <span className="dim">- optional</span></span></div>
                   <p className="dim-txt">Routes SMTP connections through a proxy. Leave blank to connect directly.</p>
                   <label className="field-label">PROXY URL</label>
                   <input className="w-input" value={settings.socks5Proxy} onChange={(e) => updateSettings('socks5Proxy', e.target.value)} placeholder="http://user:pass@host:8080  ·  socks5://user:pass@host:1080  ·  socks4://..." />
@@ -3396,7 +3396,7 @@ export default function App() {
                 </div>
 
                                 {/* -- SECTION: SENDING RULES -- */}
-                <div className="email-section" id="smtp-rules">03 · SENDING RULES — when and how fast</div>
+                <div className="email-section" id="smtp-rules">03 · SENDING RULES - when and how fast</div>
 
                 {/* SENDING HOURS */}
                 <div className="pane">
@@ -3404,7 +3404,7 @@ export default function App() {
                   <p className="dim-txt">The queue only sends inside this window, in the timezone set under SETTINGS ? TIMEZONE. Empty days = every day.</p>
                   <label className="check-row" style={{marginBottom:12}}>
                     <input type="checkbox" checked={settings.scheduleEnabled !== false} onChange={(e) => setSettings({ ...settings, scheduleEnabled: e.target.checked })} />
-                    <span>Enforce window — <strong>{settings.scheduleEnabled !== false ? 'ON' : 'OFF (sends 24/7)'}</strong></span>
+                    <span>Enforce window - <strong>{settings.scheduleEnabled !== false ? 'ON' : 'OFF (sends 24/7)'}</strong></span>
                   </label>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                     {Object.entries(DAY_LABELS).map(([d, label]) => {
@@ -3437,10 +3437,10 @@ export default function App() {
                 {/* LIMITS + WARM-UP */}
                 <div className="pane">
                   <div className="pane-head"><span>LIMITS & WARM-UP</span></div>
-                  <p className="dim-txt">Rolling caps enforced by the queue. 0 = unlimited. Warm-up starts the daily cap at 5 and adds ~10/day until it reaches the max — turning it off removes the ramp.</p>
+                  <p className="dim-txt">Rolling caps enforced by the queue. 0 = unlimited. Warm-up starts the daily cap at 5 and adds ~10/day until it reaches the max - turning it off removes the ramp.</p>
                   <label className="check-row">
                     <input type="checkbox" checked={settings.capsEnabled === true} onChange={(e) => setSettings({ ...settings, capsEnabled: e.target.checked })} />
-                    <span>Enforce hourly/daily caps — <strong>{settings.capsEnabled === true ? 'ON' : 'OFF (uncapped)'}</strong></span>
+                    <span>Enforce hourly/daily caps - <strong>{settings.capsEnabled === true ? 'ON' : 'OFF (uncapped)'}</strong></span>
                   </label>
                   <div className="form-grid">
                     <div><label className="field-label">MAX PER HOUR</label><input className="w-input" type="number" min="0" value={settings.maxPerHour} onChange={(e) => setSettings({ ...settings, maxPerHour: Number(e.target.value) })} /></div>
@@ -3450,7 +3450,7 @@ export default function App() {
                     <input type="checkbox" checked={settings.warmupEnabled} onChange={(e) => setSettings({ ...settings, warmupEnabled: e.target.checked })} />
                     <span>Automatic warm-up {settings.warmupStartedAt ? <span className="dim">(started {new Date(settings.warmupStartedAt).toLocaleDateString()})</span> : null}</span>
                   </label>
-                  <label className="field-label" style={{ marginTop: 10 }}>PROVIDER PACING <span className="dim">— max sends/min per MX provider, one per line (google=30)</span></label>
+                  <label className="field-label" style={{ marginTop: 10 }}>PROVIDER PACING <span className="dim">- max sends/min per MX provider, one per line (google=30)</span></label>
                   <textarea className="w-textarea" rows={3} placeholder={'google=30\nmicrosoft 365=60\nyahoo=20'}
                     defaultValue={Object.entries(settings.providerRates || {}).map(([k, v]) => `${k}=${v}`).join('\n')}
                     aria-label="Per-provider send rate limits"
@@ -3467,21 +3467,21 @@ export default function App() {
                 </div>
 
                 {/* -- SECTION: INBOX -- */}
-                <div className="email-section" id="smtp-inbox">04 · INBOX — reading replies</div>
+                <div className="email-section" id="smtp-inbox">04 · INBOX - reading replies</div>
 
                 {/* INBOX READING */}
                 <div className="pane">
                   <div className="pane-head"><span>INBOX READING (IMAP)</span></div>
                   <p className="dim-txt">Provider support for reading replies/bounces:</p>
                   <ul className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.7 }}>
-                    <li><strong>Gmail / Google Workspace</strong> — works. Enable IMAP (Settings → Forwarding and POP/IMAP) and use an app password, not your normal password. Server imap.gmail.com, port 993.</li>
-                    <li><strong>Email on your own domain (cPanel, HostGator…)</strong> — works with the same username/password as sending. Server usually mail.yourdomain.com, port 993.</li>
-                    <li><strong>Microsoft 365 / Outlook.com / Hotmail</strong> — not supported: Microsoft requires its own OAuth sign-in screen.</li>
+                    <li><strong>Gmail / Google Workspace</strong> - works. Enable IMAP (Settings → Forwarding and POP/IMAP) and use an app password, not your normal password. Server imap.gmail.com, port 993.</li>
+                    <li><strong>Email on your own domain (cPanel, HostGator…)</strong> - works with the same username/password as sending. Server usually mail.yourdomain.com, port 993.</li>
+                    <li><strong>Microsoft 365 / Outlook.com / Hotmail</strong> - not supported: Microsoft requires its own OAuth sign-in screen.</li>
                   </ul>
-                  <p className="dim-txt">Reply/bounce ingestion is not wired into the queue yet — replies currently go to the Reply-To address.</p>
+                  <p className="dim-txt">Reply/bounce ingestion is not wired into the queue yet - replies currently go to the Reply-To address.</p>
                 </div>
                 {/* -- SECTION: REFERENCE -- */}
-                <div className="email-section" id="smtp-reference">05 · REFERENCE — guides</div>
+                <div className="email-section" id="smtp-reference">05 · REFERENCE - guides</div>
 
 {/* QUICK GUIDES */}
                 <div className="pane">
@@ -3499,7 +3499,7 @@ export default function App() {
 
                 {/* POSTFIX RELAY GUIDE */}
                 <div className="pane">
-                  <div className="pane-head"><span>SELF-HOSTED RELAY — POSTFIX ON LINUX</span></div>
+                  <div className="pane-head"><span>SELF-HOSTED RELAY - POSTFIX ON LINUX</span></div>
                   <p className="dim-txt">Run postfix on a linux box and point Send Mode ? RELAY at it. Below is the dnf (RHEL/Fedora/Rocky/Alma) setup. Replace <code>YOUR.SENDER.IP</code> with the IP this sender connects from.</p>
                   <details style={{ border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, padding: '10px 14px', background: 'rgba(255,255,255,.03)', marginBottom: 8 }}>
                     <summary style={{ cursor: 'pointer', fontWeight: 600 }}>1 · Install &amp; basic config</summary>
@@ -3507,7 +3507,7 @@ export default function App() {
 sudo systemctl enable --now postfix
 # during first install pick "Internet Site", mail name = your.domain.com
 
-# /etc/postfix/main.cf — make sure these are set:
+# /etc/postfix/main.cf - make sure these are set:
 #   myhostname = mail.your.domain.com
 #   mydestination = $myhostname, localhost.$mydomain, localhost
 #   mynetworks = 127.0.0.0/8 YOUR.SENDER.IP/32
@@ -3538,7 +3538,7 @@ swaks --to you@example.com --from you@your.domain.com --server POSTFIX_IP
 # or watch postfix log on the linux box:
 sudo tail -f /var/log/maillog`}</pre>
                   </details>
-                  <p className="dim-txt" style={{ marginTop: 8 }}><strong>Notes:</strong> GCP/AWS block outbound port 25 by default — request removal or relay through port 587 to your provider instead. SPF/DKIM/DMARC dns records for your.domain.com still required or mail lands in spam.</p>
+                  <p className="dim-txt" style={{ marginTop: 8 }}><strong>Notes:</strong> GCP/AWS block outbound port 25 by default - request removal or relay through port 587 to your provider instead. SPF/DKIM/DMARC dns records for your.domain.com still required or mail lands in spam.</p>
                 </div>
 
                 {/* SMTP PROVIDER GUIDE */}
@@ -3614,7 +3614,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     </div>
 
                     <div className="guide-section">
-                      <div className="guide-title">GMAIL APP PASSWORD — STEP BY STEP</div>
+                      <div className="guide-title">GMAIL APP PASSWORD - STEP BY STEP</div>
                       <ol className="guide-steps">
                         <li>Go to <strong>myaccount.google.com</strong> ? Security</li>
                         <li>Enable <strong>2-Step Verification</strong> (required)</li>
@@ -3627,7 +3627,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                     <div className="guide-section">
                       <div className="guide-title">NO SMTP? USE DIRECT / RELAY MODE</div>
-                      <p className="dim-txt">Go to <strong>SETTINGS</strong> tab → select <strong>DIRECT MX</strong>, <strong>RELAY/PROXY</strong>, or <strong>SOCKS5</strong> send mode. No SMTP credentials needed — mail is delivered directly to the recipient's mail server on port 25 through your proxy.</p>
+                      <p className="dim-txt">Go to <strong>SETTINGS</strong> tab → select <strong>DIRECT MX</strong>, <strong>RELAY/PROXY</strong>, or <strong>SOCKS5</strong> send mode. No SMTP credentials needed - mail is delivered directly to the recipient's mail server on port 25 through your proxy.</p>
                     </div>
                   </div>
                 </div>
@@ -3658,7 +3658,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <input type="radio" name="sendMode" value={v} checked={sendMode === v} onChange={() => {
                             updateSettings('sendMode', v);
                             if (v === 'direct' && !(settings.dkimEnabled && settings.dkimConfigured)) {
-                              showNotice('DIRECT MX sends unsigned mail — run DKIM SIGNING setup below before launching.', 'err');
+                              showNotice('DIRECT MX sends unsigned mail - run DKIM SIGNING setup below before launching.', 'err');
                             }
                           }} />
                           <span className="mc-lbl">{lbl}</span>
@@ -3674,9 +3674,9 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className="cfg-block-title">DIRECT CONFIG</div>
                       {sendMode === 'direct' && !(settings.dkimEnabled && settings.dkimConfigured) && (
                         <div className="dkim-warn">
-                          ⚠ DIRECT MX + no DKIM — receivers get unsigned mail, expect spam-folder placement.
+                          ⚠ DIRECT MX + no DKIM - receivers get unsigned mail, expect spam-folder placement.
                           <button className="btn-sm" disabled={busy} onClick={() => run(async () => {
-                            if (await ensureDkimKey()) { updateSettings('dkimEnabled', true); showNotice('DKIM key generated — publish the TXT records in DKIM SIGNING below.'); }
+                            if (await ensureDkimKey()) { updateSettings('dkimEnabled', true); showNotice('DKIM key generated - publish the TXT records in DKIM SIGNING below.'); }
                           })}>SET UP DKIM NOW</button>
                         </div>
                       )}
@@ -3700,20 +3700,20 @@ sudo tail -f /var/log/maillog`}</pre>
                   {sendMode === 'relay' && (
                     <div className="cfg-block">
                       <div className="cfg-block-title">RELAY CONFIG</div>
-                      <p className="dim-txt">Full SMTP relay client — works with smtp-relay.gmail.com (Workspace IP allowlist), private postfix, or any SMTP relay. Security AUTO upgrades to STARTTLS when the server offers it.</p>
+                      <p className="dim-txt">Full SMTP relay client - works with smtp-relay.gmail.com (Workspace IP allowlist), private postfix, or any SMTP relay. Security AUTO upgrades to STARTTLS when the server offers it.</p>
                       <div className="form-grid">
                         <div><label className="field-label">RELAY HOST</label><input className="w-input" value={settings.relayHost} onChange={(e) => updateSettings('relayHost', e.target.value)} placeholder="smtp-relay.gmail.com" /></div>
                         <div><label className="field-label">PORT</label><input className="w-input" type="number" value={settings.relayPort} onChange={(e) => updateSettings('relayPort', Number(e.target.value))} /></div>
                         <div><label className="field-label">SECURITY</label>
                           <select className="w-select" value={settings.relaySecure ?? 0} onChange={(e) => updateSettings('relaySecure', Number(e.target.value))}>
-                            <option value={0}>AUTO — STARTTLS if offered</option>
+                            <option value={0}>AUTO - STARTTLS if offered</option>
                             <option value={1}>SSL/TLS (implicit, port 465)</option>
                             <option value={2}>PLAIN (no TLS, port 25)</option>
                           </select>
                         </div>
-                        <div><label className="field-label">EHLO NAME <span className="dim">(FQDN you own — e.g. mail.yourdomain.com)</span></label><input className="w-input" value={settings.relayEhlo || ''} onChange={(e) => updateSettings('relayEhlo', e.target.value)} placeholder="mail.yourdomain.com" /></div>
+                        <div><label className="field-label">EHLO NAME <span className="dim">(FQDN you own - e.g. mail.yourdomain.com)</span></label><input className="w-input" value={settings.relayEhlo || ''} onChange={(e) => updateSettings('relayEhlo', e.target.value)} placeholder="mail.yourdomain.com" /></div>
                         <div><label className="field-label">USERNAME <span className="dim">(optional)</span></label><input className="w-input" value={settings.relayUsername || ''} onChange={(e) => updateSettings('relayUsername', e.target.value)} /></div>
-                        <div><label className="field-label">PASSWORD <span className="dim">{settings.relayPasswordSet ? '(saved — blank keeps)' : '(blank = no auth)'}</span></label><input className="w-input" type="password" value={settings.relayPassword || ''} onChange={(e) => updateSettings('relayPassword', e.target.value)} /></div>
+                        <div><label className="field-label">PASSWORD <span className="dim">{settings.relayPasswordSet ? '(saved - blank keeps)' : '(blank = no auth)'}</span></label><input className="w-input" type="password" value={settings.relayPassword || ''} onChange={(e) => updateSettings('relayPassword', e.target.value)} /></div>
                         <div><label className="field-label">RATE / MIN</label><input className="w-input" type="number" min="1" max="200" value={settings.directRatePerMinute} onChange={(e) => updateSettings('directRatePerMinute', Number(e.target.value))} /></div>
                         <div><label className="field-label">FROM NAME</label><input className="w-input" value={settings.directFromName} onChange={(e) => updateSettings('directFromName', e.target.value)} /></div>
                         <div><label className="field-label">FROM EMAIL</label><input className="w-input" type="email" value={settings.directFromEmail} onChange={(e) => updateSettings('directFromEmail', e.target.value)} /></div>
@@ -3735,13 +3735,13 @@ sudo tail -f /var/log/maillog`}</pre>
                         <TestEmailField style={{maxWidth:340}} placeholder="rcpt to test (optional)…" value={testTo} onChange={setTestTo} saved={testEmails} onBlur={rememberTestEmail} />
                         {relayTest.state === 'ok' && <span className="green-txt" style={{fontSize:13}}>● CONNECTED {relayTest.host} · {relayTest.ms}ms</span>}
                         {relayTest.state === 'fail' && <span className="red-txt" style={{fontSize:13}}>? {relayTest.error}</span>}
-                        {relayTest.state === 'idle' && <span className="dim-txt" style={{fontSize:12}}>handshakes the relay — EHLO + STARTTLS + AUTH</span>}
+                        {relayTest.state === 'idle' && <span className="dim-txt" style={{fontSize:12}}>handshakes the relay - EHLO + STARTTLS + AUTH</span>}
                       </div>
                       {relayTest.state === 'diag' && (
                         <div className="console" style={{marginTop:10, maxHeight: 220}}>
                           {(relayTest.stages || []).map((s, i) => (
                             <div key={i} style={{ color: s.ok ? 'var(--green)' : 'var(--red)', fontSize: 12, fontFamily: 'monospace', padding: '1px 0' }}>
-                              {s.ok ? '✓' : '✗'} {s.name}{s.detail ? ' — ' + s.detail : ''}
+                              {s.ok ? '✓' : '✗'} {s.name}{s.detail ? ' - ' + s.detail : ''}
                             </div>
                           ))}
                           <div className="dim-txt" style={{fontSize:11,marginTop:6}}>{relayTest.ok ? 'all stages passed' : 'stopped at first failure'}{testTo.includes('@') ? ' · envelope tested to ' + testTo : ' · add a test address above to also check MAIL/RCPT'}</div>
@@ -3750,13 +3750,13 @@ sudo tail -f /var/log/maillog`}</pre>
                     </div>
                   )}
 
-                  {/* OAuth engine config — graph / gmail */}
+                  {/* OAuth engine config - graph / gmail */}
                   {(sendMode === 'graph' || sendMode === 'gmail') && (
                     <div className="cfg-block settings-wide">
                       <div className="cfg-block-title">[ {sendMode === 'graph' ? 'MICROSOFT GRAPH' : 'GMAIL API'} ENGINE ]</div>
                       <p className="dim-txt">
                         {sendMode === 'graph'
-                          ? 'Two auth modes: (A) App-only / MS CC — Azure app with APPLICATION permissions Mail.Send, Contacts.Read, People.Read.All, User.Read.All + admin consent. (B) Delegated / MS RT — connect a Microsoft 365 / Outlook account via OAuth; also unlocks Contacts extraction.'
+                          ? 'Two auth modes: (A) App-only / MS CC - Azure app with APPLICATION permissions Mail.Send, Contacts.Read, People.Read.All, User.Read.All + admin consent. (B) Delegated / MS RT - connect a Microsoft 365 / Outlook account via OAuth; also unlocks Contacts extraction.'
                           : 'Google Cloud OAuth client (type "Web application") with Gmail API enabled. Add this redirect URI in the client: '}
                         {sendMode === 'gmail' && <code>{state?.publicBaseUrl}/api/engine/gmail/callback</code>}
                       </p>
@@ -3768,7 +3768,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             <button className="btn-primary" disabled={busy} onClick={() => run(async () => {
                               const r = await api(token, '/api/engine/graph/connect', { method: 'POST' });
                               window.open(r.url, '_blank', 'noopener');
-                              showNotice('Microsoft sign-in opened — pick the mailbox. Delegated token stored on callback.');
+                              showNotice('Microsoft sign-in opened - pick the mailbox. Delegated token stored on callback.');
                             })}>CONNECT MICROSOFT ACCOUNT</button>
                             {settings.engineMsRefreshToken === true && (
                               <span className="badge badge-ok">DELEGATED{settings.engineMsSendAs ? ` · ${settings.engineMsSendAs}` : ''}</span>
@@ -3782,7 +3782,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             )}
                           </div>
                           <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)' }}>
-                            <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide — Graph delegated</summary>
+                            <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide - Graph delegated</summary>
                             <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
                               <li>Go to <strong>portal.azure.com</strong> ? Azure Active Directory ? App registrations ? New registration</li>
                               <li>Redirect URI: <strong>Web</strong> ? <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/graph/callback</code></li>
@@ -3794,13 +3794,13 @@ sudo tail -f /var/log/maillog`}</pre>
                             </ol>
                           </details>
                           <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)' }}>
-                            <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide — Graph app-only / MS CC (imported mailboxes)</summary>
+                            <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Setup guide - Graph app-only / MS CC (imported mailboxes)</summary>
                             <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
-                              <li>Same Azure app registration as above — CLIENT ID + CLIENT SECRET + TENANT ID</li>
+                              <li>Same Azure app registration as above - CLIENT ID + CLIENT SECRET + TENANT ID</li>
                               <li>API permissions ? Add ? Microsoft Graph ? <strong>Application permissions</strong> (not Delegated) ? <strong>Mail.Send</strong>, <strong>Contacts.Read</strong>, <strong>People.Read.All</strong>, <strong>User.Read.All</strong></li>
-                              <li>Click <strong>Grant admin consent for [tenant]</strong> — without this every call returns 403 Access is denied</li>
+                              <li>Click <strong>Grant admin consent for [tenant]</strong> - without this every call returns 403 Access is denied</li>
                               <li>Contacts extraction reads <code>/users/&lt;mailbox&gt;/contacts</code>; sending reads <code>/users/&lt;mailbox&gt;/sendMail</code></li>
-                              <li>Imported MS CC accounts send as their own mailbox — a From address from another domain is rejected 403</li>
+                              <li>Imported MS CC accounts send as their own mailbox - a From address from another domain is rejected 403</li>
                             </ol>
                           </details>
                         </div>
@@ -3811,7 +3811,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <button className="btn-primary" disabled={busy} onClick={() => run(async () => {
                             const r = await api(token, '/api/engine/gmail/connect', { method: 'POST' });
                             window.open(r.url, '_blank', 'noopener');
-                            showNotice('Google sign-in opened — pick the mailbox to use as sender.');
+                            showNotice('Google sign-in opened - pick the mailbox to use as sender.');
                           })}>CONNECT GOOGLE ACCOUNT</button>
                           {settings.engineRefreshToken === true && (
                             <span className="badge badge-ok">CONNECTED{settings.engineSendAs ? ` · ${settings.engineSendAs}` : ''}</span>
@@ -3820,7 +3820,7 @@ sudo tail -f /var/log/maillog`}</pre>
                       )}
                       {sendMode === 'gmail' && (
                         <details style={{ border: '1px solid rgba(0,255,65,0.1)', padding: '10px 14px', background: 'rgba(0,8,0,0.3)', marginBottom: 10 }}>
-                          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Connect guide — one-time Google Cloud setup</summary>
+                          <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: 11 }}>Connect guide - one-time Google Cloud setup</summary>
                           <ol className="dim-txt" style={{ margin: '8px 0', paddingLeft: 20, lineHeight: 1.8, fontSize: 11 }}>
                             <li>Go to <strong>console.cloud.google.com</strong> ? create a project (any name)</li>
                             <li>APIs &amp; Services ? Library ? enable <strong>Gmail API</strong></li>
@@ -3835,9 +3835,9 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className="form-grid">
                         <div><label className="field-label">CLIENT ID</label><input className="w-input" value={settings.engineClientId} onChange={(e) => updateSettings('engineClientId', e.target.value)} placeholder="xxxxxxxx-xxxx-..." /></div>
                         <div><label className="field-label">{sendMode === 'graph' ? 'TENANT ID' : 'SEND-AS (optional)'}</label><input className="w-input" value={sendMode === 'graph' ? settings.engineTenant : settings.engineSendAs} onChange={(e) => updateSettings(sendMode === 'graph' ? 'engineTenant' : 'engineSendAs', e.target.value)} placeholder={sendMode === 'graph' ? 'tenant-guid-or-domain' : 'you@gmail.com'} /></div>
-                        <div><label className="field-label">CLIENT SECRET {settings.engineClientSecret === true ? <span className="dim">(configured — enter to rotate)</span> : null}</label><input className="w-input" type="password" value={typeof settings.engineClientSecret === 'string' ? settings.engineClientSecret : ''} onChange={(e) => updateSettings('engineClientSecret', e.target.value)} placeholder={settings.engineClientSecret === true ? '(unchanged)' : ''} /></div>
+                        <div><label className="field-label">CLIENT SECRET {settings.engineClientSecret === true ? <span className="dim">(configured - enter to rotate)</span> : null}</label><input className="w-input" type="password" value={typeof settings.engineClientSecret === 'string' ? settings.engineClientSecret : ''} onChange={(e) => updateSettings('engineClientSecret', e.target.value)} placeholder={settings.engineClientSecret === true ? '(unchanged)' : ''} /></div>
                         {sendMode === 'gmail' && (
-                          <div><label className="field-label">REFRESH TOKEN {settings.engineRefreshToken === true ? <span className="dim">(configured — enter to rotate)</span> : null}</label><input className="w-input" type="password" value={typeof settings.engineRefreshToken === 'string' ? settings.engineRefreshToken : ''} onChange={(e) => updateSettings('engineRefreshToken', e.target.value)} placeholder={settings.engineRefreshToken === true ? '(unchanged)' : '1//0g...'} /></div>
+                          <div><label className="field-label">REFRESH TOKEN {settings.engineRefreshToken === true ? <span className="dim">(configured - enter to rotate)</span> : null}</label><input className="w-input" type="password" value={typeof settings.engineRefreshToken === 'string' ? settings.engineRefreshToken : ''} onChange={(e) => updateSettings('engineRefreshToken', e.target.value)} placeholder={settings.engineRefreshToken === true ? '(unchanged)' : '1//0g...'} /></div>
                         )}
                         {sendMode === 'graph' && (
                           <div><label className="field-label">SEND-AS MAILBOX <span className="dim">(blank = connected mailbox; needs SendAs permission)</span></label><input className="w-input" type="email" value={settings.engineMsSendAs || settings.engineSendAs} onChange={(e) => updateSettings('engineSendAs', e.target.value)} placeholder="sender@yourdomain.com" /></div>
@@ -3859,7 +3859,7 @@ sudo tail -f /var/log/maillog`}</pre>
                   {sendMode === 'api' && (
                     <div className="cfg-block settings-wide">
                       <div className="cfg-block-title">API ENGINE</div>
-                      <p className="dim-txt">Sends over the provider's HTTPS API — no SMTP socket, no port-25 exposure. FROM NAME / FROM EMAIL come from <strong>DIRECT CONFIG</strong> (or SENDER IDENTITY if set).</p>
+                      <p className="dim-txt">Sends over the provider's HTTPS API - no SMTP socket, no port-25 exposure. FROM NAME / FROM EMAIL come from <strong>DIRECT CONFIG</strong> (or SENDER IDENTITY if set).</p>
                       <div className="form-grid">
                         <div>
                           <label className="field-label">PROVIDER</label>
@@ -3875,7 +3875,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             <option value="custom">Custom HTTPS endpoint</option>
                           </select>
                         </div>
-                        <div><label className="field-label">{settings.apiProvider === 'ses' ? 'IAM SECRET ACCESS KEY' : 'API KEY'} {settings.apiKeySet ? <span className="dim">(saved — blank keeps)</span> : null}</label><input className="w-input" type="password" value={typeof settings.apiKey === 'string' ? settings.apiKey : ''} onChange={(e) => updateSettings('apiKey', e.target.value)} placeholder={settings.apiKeySet ? '(unchanged)' : 'key'} /></div>
+                        <div><label className="field-label">{settings.apiProvider === 'ses' ? 'IAM SECRET ACCESS KEY' : 'API KEY'} {settings.apiKeySet ? <span className="dim">(saved - blank keeps)</span> : null}</label><input className="w-input" type="password" value={typeof settings.apiKey === 'string' ? settings.apiKey : ''} onChange={(e) => updateSettings('apiKey', e.target.value)} placeholder={settings.apiKeySet ? '(unchanged)' : 'key'} /></div>
                         {settings.apiProvider === 'ses' && (
                           <div><label className="field-label">IAM ACCESS KEY ID</label><input className="w-input" value={settings.apiUser || ''} onChange={(e) => updateSettings('apiUser', e.target.value)} placeholder="AKIA…" /></div>
                         )}
@@ -3949,7 +3949,7 @@ sudo tail -f /var/log/maillog`}</pre>
                   {/* Rotation */}
                   <div className="cfg-block settings-wide">
                     <div className="cfg-block-title">03 · ROTATION</div>
-                    <label className="field-label">SUBJECT VARIANTS <span className="dim">(one per line — picked randomly per send)</span></label>
+                    <label className="field-label">SUBJECT VARIANTS <span className="dim">(one per line - picked randomly per send)</span></label>
                     <textarea className="w-textarea code-ta" rows={5}
                       value={(settings.subjectsList || []).join('\n')}
                       onChange={(e) => updateSettings('subjectsList', e.target.value.split('\n').map(s => s.trim()).filter(Boolean))}
@@ -3959,24 +3959,24 @@ sudo tail -f /var/log/maillog`}</pre>
                       value={(settings.fromNames || []).join('\n')}
                       onChange={(e) => updateSettings('fromNames', e.target.value.split('\n').map(s => s.trim()).filter(Boolean))}
                       placeholder={'++rbc_domain1++ Support\n++rbc_domain1++ Security Team'} />
-                    <label className="field-label">REDIRECT URL / LINK POOL <span className="dim">(one per line — random per send · used by ++rbc_url++ / ++rbc_link++ / ++rbc_short++)</span></label>
+                    <label className="field-label">REDIRECT URL / LINK POOL <span className="dim">(one per line - random per send · used by ++rbc_url++ / ++rbc_link++ / ++rbc_short++)</span></label>
                     <textarea className="w-textarea code-ta" rows={3} value={settings.redirectUrl} onChange={(e) => updateSettings('redirectUrl', e.target.value)} placeholder={'https://your-link.com/r?e=++rbc_email++\nhttps://backup-link.com/l?e=++rbc_email++'} />
                   </div>
 
                   {/* DKIM SIGNING */}
                   <div className="cfg-block settings-wide">
                     <div className="cfg-block-title">04 · DKIM SIGNING</div>
-                    <p className="dim-txt">Sign outgoing mail with a DKIM key so receivers see a valid signature. Key is stored encrypted. Optional on GRAPH API, GMAIL API and HTTP API — those providers sign with your domain's DKIM. Required for DIRECT MX and plain RELAY.</p>
+                    <p className="dim-txt">Sign outgoing mail with a DKIM key so receivers see a valid signature. Key is stored encrypted. Optional on GRAPH API, GMAIL API and HTTP API - those providers sign with your domain's DKIM. Required for DIRECT MX and plain RELAY.</p>
                     <div className="toggle-row" onClick={() => {
                       if (settings.dkimEnabled) { updateSettings('dkimEnabled', false); return; }
                       updateSettings('dkimEnabled', true);
                       if (!settings.dkimConfigured) run(async () => {
-                        if (await ensureDkimKey()) showNotice('DKIM key generated — publish the TXT records below.');
+                        if (await ensureDkimKey()) showNotice('DKIM key generated - publish the TXT records below.');
                       });
                     }}>
                       <div>
                         <div className="toggle-lbl">ENABLE DKIM</div>
-                        <div className="toggle-desc">{settings.dkimConfigured ? 'Key configured — enter new key to rotate' : 'No key stored yet'}</div>
+                        <div className="toggle-desc">{settings.dkimConfigured ? 'Key configured - enter new key to rotate' : 'No key stored yet'}</div>
                       </div>
                       <div className={`tog ${settings.dkimEnabled ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                     </div>
@@ -3992,11 +3992,11 @@ sudo tail -f /var/log/maillog`}</pre>
                             <input className="w-input" value={settings.dkimSelector} onChange={(e) => updateSettings('dkimSelector', e.target.value)} placeholder="mail or default" />
                           </div>
                         </div>
-                        <label className="field-label">PRIVATE KEY <span className="dim">(PEM format — leave blank to keep existing)</span></label>
+                        <label className="field-label">PRIVATE KEY <span className="dim">(PEM format - leave blank to keep existing)</span></label>
                         <textarea className="w-textarea code-ta" rows={5} value={settings.dkimPrivateKey || ''} onChange={(e) => updateSettings('dkimPrivateKey', e.target.value)} placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" />
                         <div className="btn-row" style={{ margin: '8px 0' }}>
                           <button className="btn-sm" disabled={busy} onClick={() => run(async () => {
-                            if (await ensureDkimKey()) showNotice(`DKIM key generated — publish the TXT records below.`);
+                            if (await ensureDkimKey()) showNotice(`DKIM key generated - publish the TXT records below.`);
                           })}>? GENERATE DKIM KEY</button>
                           {!!settings.dkimPublicKey && <button className="btn-sm" onClick={() => { navigator.clipboard.writeText(`v=DKIM1; k=rsa; p=${settings.dkimPublicKey}`); showNotice('DKIM TXT value copied.'); }}>COPY TXT VALUE</button>}
                         </div>
@@ -4011,9 +4011,9 @@ sudo tail -f /var/log/maillog`}</pre>
                             <div className="dns-type">TXT</div>
                             <div className="dns-name">{settings.dkimDomain || 'yourdomain.com'}</div>
                             <div className="dns-val">{settings.dkimPublicKey ? `v=DKIM1; k=rsa; p=${settings.dkimPublicKey}` : 'v=DKIM1; k=rsa; p=<public-key-base64>'}</div>
-                            <div className="dim-txt">(same key at root — covers unsigned subdomains)</div>
+                            <div className="dim-txt">(same key at root - covers unsigned subdomains)</div>
                           </div>
-                          <p className="dim-txt">Publish the TXT records above, then add DMARC for full alignment — TXT <code>_dmarc.{settings.dkimDomain || 'yourdomain.com'}</code>: <code>v=DMARC1; p=none;</code>. DKIM signs within seconds of the records propagating.</p>
+                          <p className="dim-txt">Publish the TXT records above, then add DMARC for full alignment - TXT <code>_dmarc.{settings.dkimDomain || 'yourdomain.com'}</code>: <code>v=DMARC1; p=none;</code>. DKIM signs within seconds of the records propagating.</p>
                         </div>
                       </>
                     )}
@@ -4034,9 +4034,9 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div>
                         <label className="field-label">PRIORITY</label>
                         <select className="w-select" value={settings.priority} onChange={(e) => updateSettings('priority', Number(e.target.value))}>
-                          <option value={1}>1 — Very Important</option>
-                          <option value={2}>2 — Important</option>
-                          <option value={3}>3 — Normal</option>
+                          <option value={1}>1 - Very Important</option>
+                          <option value={2}>2 - Important</option>
+                          <option value={3}>3 - Normal</option>
                         </select>
                       </div>
                       <div>
@@ -4052,7 +4052,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         <input className="w-input" type="number" min="0" max="60000" value={settings.sleepMs} onChange={(e) => updateSettings('sleepMs', Number(e.target.value))} />
                       </div>
                       <div>
-                        <label className="field-label">PARALLEL SENDS <span className="dim">(beast mode — max 30)</span></label>
+                        <label className="field-label">PARALLEL SENDS <span className="dim">(beast mode - max 30)</span></label>
                         <input className="w-input" type="number" min="1" max="30" value={settings.parallelSends} onChange={(e) => updateSettings('parallelSends', Number(e.target.value))} />
                       </div>
                     </div>
@@ -4060,28 +4060,28 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className="toggle-row" onClick={() => updateSettings('textOnly', !settings.textOnly)}>
                         <div>
                           <div className="toggle-lbl">TEXT-ONLY SEND</div>
-                          <div className="toggle-desc">Send without HTML part — plain text only</div>
+                          <div className="toggle-desc">Send without HTML part - plain text only</div>
                         </div>
                         <div className={`tog ${settings.textOnly ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                       <div className="toggle-row" onClick={() => updateSettings('trackOpens', !settings.trackOpens)}>
                         <div>
                           <div className="toggle-lbl">OPEN TRACKING</div>
-                          <div className="toggle-desc">1×1 pixel — logs when recipient opens</div>
+                          <div className="toggle-desc">1×1 pixel - logs when recipient opens</div>
                         </div>
                         <div className={`tog ${settings.trackOpens ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                       <div className="toggle-row" onClick={() => updateSettings('trackClicks', !settings.trackClicks)}>
                         <div>
                           <div className="toggle-lbl">CLICK TRACKING</div>
-                          <div className="toggle-desc">Wraps all links through redirect — logs clicks</div>
+                          <div className="toggle-desc">Wraps all links through redirect - logs clicks</div>
                         </div>
                         <div className={`tog ${settings.trackClicks ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                     </div>
                     {settings.trackClicks && (
                       <div>
-                        <label className="field-label">CLICK TRACKER BASE URL <span className="dim">(links redirect through this — e.g. https://your-domain.com/go)</span></label>
+                        <label className="field-label">CLICK TRACKER BASE URL <span className="dim">(links redirect through this - e.g. https://your-domain.com/go)</span></label>
                         <input className="w-input" value={settings.clickTrackerUrl} onChange={(e) => updateSettings('clickTrackerUrl', e.target.value)} placeholder="https://track.yourdomain.com/c" />
                       </div>
                     )}
@@ -4109,7 +4109,7 @@ sudo tail -f /var/log/maillog`}</pre>
                               setAiModelList(list);
                               if (list.length && !list.includes(settings.aiModel)) {
                                 updateSettings('aiModel', list[0]);
-                                setAiModelsMsg(`${list.length} live — saved model wasn't among them, auto-picked ${list[0]}`);
+                                setAiModelsMsg(`${list.length} live - saved model wasn't among them, auto-picked ${list[0]}`);
                               } else {
                                 setAiModelsMsg(list.length ? `${list.length} live models` : 'no models returned');
                               }
@@ -4125,11 +4125,11 @@ sudo tail -f /var/log/maillog`}</pre>
                           </select>
                         ) : null}
                         {aiModelList?.length && settings.aiModel && !aiModelList.includes(settings.aiModel) ? (
-                          <div className="red-txt" style={{ fontSize: 10, marginTop: 4 }}>saved model not in provider's live list — pick one above</div>
+                          <div className="red-txt" style={{ fontSize: 10, marginTop: 4 }}>saved model not in provider's live list - pick one above</div>
                         ) : null}
                       </div>
                       <div>
-                        <label className="field-label">API KEY {settings.aiKey === true ? <span className="dim">(configured — enter to rotate)</span> : null}</label>
+                        <label className="field-label">API KEY {settings.aiKey === true ? <span className="dim">(configured - enter to rotate)</span> : null}</label>
                         <input className="w-input" type="password" value={typeof settings.aiKey === 'string' ? settings.aiKey : ''} onChange={(e) => updateSettings('aiKey', e.target.value)} placeholder={settings.aiKey === true ? '(unchanged)' : 'sk-...'} />
                       </div>
                     </div>
@@ -4158,15 +4158,15 @@ sudo tail -f /var/log/maillog`}</pre>
                       )}
                     </div>
                     <details style={{ border: '1px solid rgba(0,255,65,.15)', borderRadius: 8, padding: '10px 14px', background: 'rgba(0,255,65,.03)', marginTop: 10 }}>
-                      <summary style={{ cursor: 'pointer', fontWeight: 700, letterSpacing: '.08em', color: 'var(--green)' }}>FREE PROVIDER SETUP — CLICK A PROVIDER TO AUTOFILL</summary>
+                      <summary style={{ cursor: 'pointer', fontWeight: 700, letterSpacing: '.08em', color: 'var(--green)' }}>FREE PROVIDER SETUP - CLICK A PROVIDER TO AUTOFILL</summary>
                       <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {[
-                          { name: 'GEMINI (recommended — 1M tokens/min free, no card)', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.0-flash', where: 'aistudio.google.com → Get API key' },
-                          { name: 'GROQ (fast but tight token limits — big prompts hit cap fast)', endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b', where: 'console.groq.com → API Keys' },
+                          { name: 'GEMINI (recommended - 1M tokens/min free, no card)', endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', model: 'gemini-2.0-flash', where: 'aistudio.google.com → Get API key' },
+                          { name: 'GROQ (fast but tight token limits - big prompts hit cap fast)', endpoint: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-120b', where: 'console.groq.com → API Keys' },
                           { name: 'CEREBRAS (free trial $5 credit, 30K tok/min)', endpoint: 'https://api.cerebras.ai/v1/chat/completions', model: 'gpt-oss-120b', where: 'cloud.cerebras.ai ? API Keys' },
                           { name: 'OPENROUTER (free models, 50 req/day)', endpoint: 'https://openrouter.ai/api/v1/chat/completions', model: 'deepseek/deepseek-chat-v3.1:free', where: 'openrouter.ai ? Keys' },
                           { name: 'MISTRAL (free tier)', endpoint: 'https://api.mistral.ai/v1/chat/completions', model: 'mistral-small-latest', where: 'console.mistral.ai ? API keys' },
-                          { name: 'OLLAMA (local — fully free & private, runs on this machine)', endpoint: 'http://localhost:11434/v1/chat/completions', model: 'llama3.1:8b', where: 'install ollama → ollama pull llama3.1:8b → any non-empty key works' },
+                          { name: 'OLLAMA (local - fully free & private, runs on this machine)', endpoint: 'http://localhost:11434/v1/chat/completions', model: 'llama3.1:8b', where: 'install ollama → ollama pull llama3.1:8b → any non-empty key works' },
                         ].map((p) => (
                           <div key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: 6 }}>
                             <button className="btn-xs" onClick={() => { setAiModelList(null); setAiModelsMsg(''); setSettings({ ...settings, aiEndpoint: p.endpoint, aiModel: p.model }); }}>USE</button>
@@ -4177,7 +4177,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             </div>
                           </div>
                         ))}
-                        <p className="dim-txt" style={{ margin: '4px 0 0' }}>Claude note: Anthropic API is paid-only and uses a different request shape — reach Claude models through OPENROUTER instead (model <code>anthropic/claude-sonnet-4.5</code>).</p>
+                        <p className="dim-txt" style={{ margin: '4px 0 0' }}>Claude note: Anthropic API is paid-only and uses a different request shape - reach Claude models through OPENROUTER instead (model <code>anthropic/claude-sonnet-4.5</code>).</p>
                       </div>
                     </details>
                   </div>
@@ -4189,21 +4189,21 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className="toggle-row" onClick={() => updateSettings('htmlRandomize', !settings.htmlRandomize)}>
                         <div>
                           <div className="toggle-lbl">HTML RANDOMIZE</div>
-                          <div className="toggle-desc">Unique byte structure per send — random comments/whitespace</div>
+                          <div className="toggle-desc">Unique byte structure per send - random comments/whitespace</div>
                         </div>
                         <div className={`tog ${settings.htmlRandomize ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                       <div className="toggle-row" onClick={() => updateSettings('spamBypass', !settings.spamBypass)}>
                         <div>
                           <div className="toggle-lbl">SPAM WORD BYPASS</div>
-                          <div className="toggle-desc">ZWNJ inside trigger words — breaks filter tokenization</div>
+                          <div className="toggle-desc">ZWNJ inside trigger words - breaks filter tokenization</div>
                         </div>
                         <div className={`tog ${settings.spamBypass ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                       <div className="toggle-row" onClick={() => updateSettings('subjectB64', !settings.subjectB64)}>
                         <div>
                           <div className="toggle-lbl">BASE64 SUBJECT</div>
-                          <div className="toggle-desc">RFC2047 encoded-word subject — hides content from filters</div>
+                          <div className="toggle-desc">RFC2047 encoded-word subject - hides content from filters</div>
                         </div>
                         <div className={`tog ${settings.subjectB64 ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
@@ -4224,19 +4224,19 @@ sudo tail -f /var/log/maillog`}</pre>
                       <div className="toggle-row" onClick={() => updateSettings('linkCloak', !settings.linkCloak)}>
                         <div>
                           <div className="toggle-lbl">LINK CLOAK</div>
-                          <div className="toggle-desc">Every outbound href rewritten behind a redirect base — destination hidden. Applied after click-tracking so opens/clicks still log.</div>
+                          <div className="toggle-desc">Every outbound href rewritten behind a redirect base - destination hidden. Applied after click-tracking so opens/clicks still log.</div>
                         </div>
                         <div className={`tog ${settings.linkCloak ? 'tog-on' : ''}`}><div className="tog-knob" /></div>
                       </div>
                     </div>
                     {settings.linkCloak && (
                       <div>
-                        <label className="field-label">CLOAK BASE URL <span className="dim">(blank = google.com/url — shows a redirect notice · set your own domain for a clean 302, destination appended as ?u=)</span></label>
+                        <label className="field-label">CLOAK BASE URL <span className="dim">(blank = google.com/url - shows a redirect notice · set your own domain for a clean 302, destination appended as ?u=)</span></label>
                         <input className="w-input" value={settings.cloakBase || ''} onChange={(e) => updateSettings('cloakBase', e.target.value)} placeholder="https://r.yourdomain.com/go" />
                       </div>
                     )}
                     <div>
-                      <label className="field-label">AUTO-ATTACH FORMATS <span className="dim">(generated from the letter body — eml/docx/pdf/ics)</span></label>
+                      <label className="field-label">AUTO-ATTACH FORMATS <span className="dim">(generated from the letter body - eml/docx/pdf/ics)</span></label>
                       <div className="fmt-row">
                         {['eml', 'docx', 'pdf', 'ics'].map((f) => (
                           <label key={f} className="check-row">
@@ -4303,7 +4303,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     </div>
                     {settings.customHeadersEnabled && (
                       <>
-                        <label className="field-label" style={{marginTop:10}}>HEADERS <span className="dim">(Name: Value — one per line)</span></label>
+                        <label className="field-label" style={{marginTop:10}}>HEADERS <span className="dim">(Name: Value - one per line)</span></label>
                         <textarea className="w-textarea code-ta" rows={5}
                           value={(settings.customHeaders || []).join('\n')}
                           onChange={(e) => updateSettings('customHeaders', e.target.value.split('\n').map(s => s.trim()).filter(Boolean))}
@@ -4332,7 +4332,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="cfg-block-title">09 · TELEGRAM REPORTS</div>
                     <p className="dim-txt">Campaign start/finish, opens, clicks, bounces and unsubscribes are pushed here live. Create a bot via @BotFather, get your chat id from @userinfobot.</p>
                     <div className="form-grid">
-                      <div><label className="field-label">BOT TOKEN</label><input className="w-input" type="password" value={tgToken} onChange={(e) => setTgToken(e.target.value)} placeholder={state.telegram?.configured ? '•••••••• (saved — leave blank to keep)' : '123456:ABC-DEF...'} /></div>
+                      <div><label className="field-label">BOT TOKEN</label><input className="w-input" type="password" value={tgToken} onChange={(e) => setTgToken(e.target.value)} placeholder={state.telegram?.configured ? '•••••••• (saved - leave blank to keep)' : '123456:ABC-DEF...'} /></div>
                       <div><label className="field-label">CHAT ID</label><input className="w-input" value={tgChat} onChange={(e) => setTgChat(e.target.value)} placeholder="-1001234567890" /></div>
                     </div>
                     <div style={{display:'flex',gap:10,marginTop:12,alignItems:'center'}}>
@@ -4340,7 +4340,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         await api(token, '/api/telegram', { method: 'PUT', body: { botToken: tgToken, chatId: tgChat } });
                         setTgToken(''); await refresh(); showNotice('Telegram saved.');
                       })}>SAVE</button>
-                      <button className="btn-sm" disabled={busy || !state.telegram?.configured} onClick={() => run(async () => { await api(token, '/api/telegram/test', { method: 'POST' }); showNotice('Test sent — check telegram.'); })}>TEST</button>
+                      <button className="btn-sm" disabled={busy || !state.telegram?.configured} onClick={() => run(async () => { await api(token, '/api/telegram/test', { method: 'POST' }); showNotice('Test sent - check telegram.'); })}>TEST</button>
                       <span className={`stat-val ${state.telegram?.configured ? 'sent-val' : 'fail-val'}`} style={{fontSize:11}}>{state.telegram?.configured ? `● LINKED · ${state.telegram.chatId}` : '○ NOT CONFIGURED'}</span>
                     </div>
                   </div>
@@ -4429,7 +4429,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="rep-banner">
                       <span className="rep-banner-icon">?</span>
                       <div className="rep-banner-body">
-                        <strong>REPUTATION ALERT — {state.reputationAlerts.length} active listing{state.reputationAlerts.length > 1 ? 's' : ''}</strong>
+                        <strong>REPUTATION ALERT - {state.reputationAlerts.length} active listing{state.reputationAlerts.length > 1 ? 's' : ''}</strong>
                         {state.reputationAlerts.slice(0, 3).map((a, i) => (
                           <div key={i} className="rep-alert-row">
                             <span>{a.target} listed on {a.source}</span>
@@ -4448,7 +4448,7 @@ sudo tail -f /var/log/maillog`}</pre>
                     <div className="deliv-banner">
                       <span className="deliv-banner-icon" aria-hidden="true">?</span>
                       <div className="deliv-banner-body">
-                        <strong>DELIVERABILITY — {delivFailing.map(([label]) => label).join(', ')} {delivFailing.length === 1 ? 'needs' : 'need'} attention</strong>
+                        <strong>DELIVERABILITY - {delivFailing.map(([label]) => label).join(', ')} {delivFailing.length === 1 ? 'needs' : 'need'} attention</strong>
                         <span>{delivFailing[0][1].detail}</span>
                       </div>
                       <button className="btn-xs" onClick={() => setTab('delivery')}>FIX IN SETTINGS</button>
@@ -4458,7 +4458,7 @@ sudo tail -f /var/log/maillog`}</pre>
                   <div className="kpi-row">
                     {[
                       { label: 'TOTAL SENT', value: totals.sent.toLocaleString(), color: 'var(--green)', tab: 'send', hint: 'Open campaign setup' },
-                      { label: 'DELIVERY %', value: deliveryRate === null ? '—' : `${deliveryRate}%`, color: deliveryRate === null || deliveryRate >= 95 ? 'var(--green)' : deliveryRate >= 85 ? 'var(--yellow)' : 'var(--red)', tab: 'send', hint: 'Sent ÷ attempted across all campaigns' },
+                      { label: 'DELIVERY %', value: deliveryRate === null ? '-' : `${deliveryRate}%`, color: deliveryRate === null || deliveryRate >= 95 ? 'var(--green)' : deliveryRate >= 85 ? 'var(--yellow)' : 'var(--red)', tab: 'send', hint: 'Sent ÷ attempted across all campaigns' },
                       { label: 'FAILED', value: totals.failed.toLocaleString(), color: totals.failed ? 'var(--red)' : 'var(--txt-dim)', tab: 'send', hint: 'Open campaign setup' },
                       { label: 'IN QUEUE', value: totals.queued.toLocaleString(), color: totals.queued ? 'var(--yellow)' : 'var(--txt-dim)', tab: 'send', hint: 'Open campaign setup' },
                       { label: 'RECIPIENTS', value: state.confirmed.toLocaleString(), color: 'var(--cyan)', tab: 'recipients', hint: 'Open contacts' },
@@ -4541,7 +4541,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                     {dashMore && (
                       <div className="pane">
-                        <div className="pane-head"><span>ACTIVITY CONSOLE <span className="dim">— all events</span></span><span className="dim">every task · sends · opens · clicks · bounces</span></div>
+                        <div className="pane-head"><span>ACTIVITY CONSOLE <span className="dim">- all events</span></span><span className="dim">every task · sends · opens · clicks · bounces</span></div>
                         <LiveConsole events={state.events} />
                       </div>
                     )}
@@ -4562,7 +4562,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <div className="engine-row"><span className="dim">DKIM</span><strong>{settings.dkimEnabled ? (settings.dkimConfigured ? 'ON' : 'KEY MISSING') : (['graph', 'gmail', 'api'].includes(sendMode) ? 'PROVIDER' : 'OFF')}</strong></div>
                           <div className="engine-row"><span className="dim">TRACKING</span><strong>{settings.trackOpens ? 'opens' : ''}{settings.trackOpens && settings.trackClicks ? ' + ' : ''}{settings.trackClicks ? 'clicks' : ''}{!settings.trackOpens && !settings.trackClicks ? 'OFF' : ''}</strong></div>
                         </div>
-                        {!engineReady && <div className="engine-warning">! {engineHint} — <button className="dash-inline-link" onClick={() => setTab('delivery')}>open settings</button></div>}
+                        {!engineReady && <div className="engine-warning">! {engineHint} - <button className="dash-inline-link" onClick={() => setTab('delivery')}>open settings</button></div>}
                       </div>
 
                       {dashMore && (
@@ -4588,7 +4588,7 @@ sudo tail -f /var/log/maillog`}</pre>
                                 <div className="dim-txt">{deliverability.fromEmail || 'Set a from address in SETTINGS'}</div>
                               </div>
                               <span className={`deliv-score ${delivScored.length && delivPassed === delivScored.length ? 'ok' : delivPassed ? 'warn' : 'bad'}`}>
-                                {delivScored.length ? `${delivPassed}/${delivScored.length}` : '—'}
+                                {delivScored.length ? `${delivPassed}/${delivScored.length}` : '-'}
                               </span>
                             </div>
                             <div className="deliv-list">
@@ -4596,7 +4596,7 @@ sudo tail -f /var/log/maillog`}</pre>
                                 <div className="deliv-row" key={label} title={check?.detail || ''}>
                                   <span className={`deliv-dot ${check?.status || 'unknown'}`} aria-hidden="true" />
                                   <span className="deliv-lbl">{label}</span>
-                                  <span className={`deliv-state ${check?.status || 'unknown'}`}>{check?.label || '—'}</span>
+                                  <span className={`deliv-state ${check?.status || 'unknown'}`}>{check?.label || '-'}</span>
                                 </div>
                               ))}
                             </div>
@@ -4605,7 +4605,7 @@ sudo tail -f /var/log/maillog`}</pre>
                                 ? 'Set a from address in SETTINGS to run DNS checks.'
                                 : delivPassed === delivScored.length
                                   ? 'All checked records are in place.'
-                                  : 'Fix red rows first — they directly affect inbox placement.'}
+                                  : 'Fix red rows first - they directly affect inbox placement.'}
                               <span className="dim"> · cached 5 min</span>
                             </div>
                           </>
@@ -4651,7 +4651,7 @@ sudo tail -f /var/log/maillog`}</pre>
                           <button className="qa-btn" disabled={busy} onClick={() => run(async () => {
                             const r = await api(token, '/api/smtp/verify-all', { method: 'POST' });
                             const okCount = (r.results || []).filter((x) => x.ok).length;
-                            showNotice(`Verify done — ${okCount}/${(r.results || []).length} live.`);
+                            showNotice(`Verify done - ${okCount}/${(r.results || []).length} live.`);
                           })}><span className="qa-ic"><CheckCheck size={15} /></span>Verify all</button>
                           <button className="qa-btn" onClick={() => setTab('delivery')}><span className="qa-ic"><Settings2 size={15} /></span>Settings</button>
                           <button className="qa-btn" onClick={() => setChatOpen(true)}><span className="qa-ic"><Sparkles size={15} /></span>Ask AI</button>
@@ -4697,13 +4697,13 @@ sudo tail -f /var/log/maillog`}</pre>
                     ))}
                   </div>
                   <div className="pane">
-                    <div className="pane-head"><span>01 · SETUP &amp; LAUNCH</span><span className="dim">pre-flight checklist — green means armed</span></div>
+                    <div className="pane-head"><span>01 · SETUP &amp; LAUNCH</span><span className="dim">pre-flight checklist - green means armed</span></div>
                     <div className="setup-steps">
                       <div className={`setup-step ${canQueue ? 'ok' : ''}`}>
                         <span className="setup-check"><Mail size={14} /></span>
                         <div className="setup-body">
                           <span className="setup-lbl">1 · Letter</span>
-                          <span className="setup-val">{draft.subject?.trim() ? `“${draft.subject.trim().slice(0, 80)}”` : draft.name || 'No subject yet — the draft is incomplete.'}</span>
+                          <span className="setup-val">{draft.subject?.trim() ? `“${draft.subject.trim().slice(0, 80)}”` : draft.name || 'No subject yet - the draft is incomplete.'}</span>
                         </div>
                         <div className="setup-actions">
                           <button className="btn-sm setup-action" onClick={() => setTab('compose')}>Edit letter</button>
@@ -4724,7 +4724,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         <span className="setup-check"><Server size={14} /></span>
                         <div className="setup-body">
                           <span className="setup-lbl">3 · Engine</span>
-                          <span className="setup-val">{engineReady ? `${sendMode.toUpperCase()} ready${sendMode === 'smtp' && state.smtpAccounts?.length ? ` · ${state.smtpAccounts.length} pool accounts` : ''}` : `${sendMode.toUpperCase()} not configured — ${engineHint}`}</span>
+                          <span className="setup-val">{engineReady ? `${sendMode.toUpperCase()} ready${sendMode === 'smtp' && state.smtpAccounts?.length ? ` · ${state.smtpAccounts.length} pool accounts` : ''}` : `${sendMode.toUpperCase()} not configured - ${engineHint}`}</span>
                         </div>
                         <div className="setup-actions">
                           <button className="btn-sm setup-action" onClick={() => setTab('delivery')}>Engine settings</button>
@@ -4734,7 +4734,7 @@ sudo tail -f /var/log/maillog`}</pre>
                         <span className="setup-check"><Clock size={14} /></span>
                         <div className="setup-body">
                           <span className="setup-lbl">4 · Send window</span>
-                          <span className="setup-val">{settings.scheduleEnabled === false ? '24/7 — always on' : `${(settings.sendDays || []).length ? (settings.sendDays || []).map((d) => DAY_LABELS[d] || d).join('/') : 'Daily'} ${fmtMin(settings.sendFromMin)}–${fmtMin(settings.sendToMin)} ${settings.timezone || 'UTC'}`}</span>
+                          <span className="setup-val">{settings.scheduleEnabled === false ? '24/7 - always on' : `${(settings.sendDays || []).length ? (settings.sendDays || []).map((d) => DAY_LABELS[d] || d).join('/') : 'Daily'} ${fmtMin(settings.sendFromMin)}–${fmtMin(settings.sendToMin)} ${settings.timezone || 'UTC'}`}</span>
                         </div>
                         <div className="setup-actions">
                           {settings.scheduleEnabled === false
@@ -4742,7 +4742,7 @@ sudo tail -f /var/log/maillog`}</pre>
                             : <button className="btn-sm setup-action" disabled={busy} onClick={() => run(async () => {
                                 const next = { ...settings, scheduleEnabled: false };
                                 await api(token, '/api/settings', { method: 'PUT', body: next });
-                                setSettings(next); showNotice('Send window OFF — queue sends 24/7.'); await refresh();
+                                setSettings(next); showNotice('Send window OFF - queue sends 24/7.'); await refresh();
                               })}>Send 24/7</button>}
                         </div>
                       </div>
@@ -4753,10 +4753,10 @@ sudo tail -f /var/log/maillog`}</pre>
                         <input className="w-input" placeholder="name this run…" value={draft.name} onChange={(e) => updateDraft('name', e.target.value)} />
                       </div>
                       <div className="deck-field">
-                        <label className="field-label">TEST FIRE — ONE SHOT TO YOURSELF</label>
+                        <label className="field-label">TEST FIRE - ONE SHOT TO YOURSELF</label>
                         <div className="deck-row">
                           <TestEmailField placeholder="you@yourdomain.com" value={testTo} onChange={setTestTo} saved={testEmails} onBlur={rememberTestEmail} />
-                          <button className="btn-sm deck-btn" disabled={busy || !testTo.includes('@')} title={(draft.accounts || []).length ? 'Sends through this campaign’s linked senders' : 'No senders linked — uses the whole enabled pool'} onClick={() => run(async () => {
+                          <button className="btn-sm deck-btn" disabled={busy || !testTo.includes('@')} title={(draft.accounts || []).length ? 'Sends through this campaign’s linked senders' : 'No senders linked - uses the whole enabled pool'} onClick={() => run(async () => {
                             const r = await api(token, '/api/test-send', { method: 'POST', body: {
                               to: testTo, subject: draft.subject, html: draft.html, text: draft.text, attachments: draft.attachments,
                               accountIds: draft.accounts || [], accountsRandom: draft.accountsRandom === true,
@@ -4767,11 +4767,11 @@ sudo tail -f /var/log/maillog`}</pre>
                         <div className="dim-txt" style={{ marginTop: 6, fontSize: 11 }}>
                           {(draft.accounts || []).length
                             ? `Uses this campaign’s ${(draft.accounts || []).length} linked sender${(draft.accounts || []).length === 1 ? '' : 's'} (${sendMode.toUpperCase()} mode).`
-                            : 'No senders linked to this campaign — the test uses every enabled sender in the active pool.'}
+                            : 'No senders linked to this campaign - the test uses every enabled sender in the active pool.'}
                         </div>
                       </div>
                       <div className="deck-field">
-                        <label className="field-label">LAUNCH — NOW OR ON THE CLOCK</label>
+                        <label className="field-label">LAUNCH - NOW OR ON THE CLOCK</label>
                         <div className="deck-row">
                           <input className="w-input" type="datetime-local" value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)} title="Leave empty to fire now" />
                           {scheduledFor
@@ -4784,7 +4784,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                   <div className="pane">
                     <div className="pane-head"><span>Live activity</span><span className="dim">queue · sends · opens · clicks · bounces</span></div>
-                    <LiveConsole events={(state.events || []).filter(isCampaignEvent)} empty="Nothing yet — sends, opens and clicks will appear here." />
+                    <LiveConsole events={(state.events || []).filter(isCampaignEvent)} empty="Nothing yet - sends, opens and clicks will appear here." />
                   </div>
 
                   <div className="pane">
@@ -4992,14 +4992,14 @@ sudo tail -f /var/log/maillog`}</pre>
               {tab === 'help' && (
                 <div className="help-wrap">
                   <div className="pane">
-                    <div className="pane-head"><span>HELP — RUBICON EMAIL SUITE MANUAL</span></div>
+                    <div className="pane-head"><span>HELP - RUBICON EMAIL SUITE MANUAL</span></div>
 
                     <details className="help-sec" open>
                       <summary>QUICK START</summary>
                       <ol className="help-list">
-                        <li><strong>Engine:</strong> SETTINGS → SEND TYPE — pick SMTP / DIRECT MX / RELAY / PROXY / GRAPH / GMAIL / HTTP API and fill its block. The SMTP tab also holds the OUTGOING CONNECTION presets.</li>
+                        <li><strong>Engine:</strong> SETTINGS → SEND TYPE - pick SMTP / DIRECT MX / RELAY / PROXY / GRAPH / GMAIL / HTTP API and fill its block. The SMTP tab also holds the OUTGOING CONNECTION presets.</li>
                         <li><strong>List:</strong> CONTACTS ? paste or import CSV (<code>email, first_name, last_name, company</code>), confirm consent, import. SORTER pre-cleans any raw list first.</li>
-                        <li><strong>Letter:</strong> LETTER tab — subject, preheader, body (HTML / text / blocks / paste), attachments, live preview. AI WRITER drafts it for you.</li>
+                        <li><strong>Letter:</strong> LETTER tab - subject, preheader, body (HTML / text / blocks / paste), attachments, live preview. AI WRITER drafts it for you.</li>
                         <li><strong>Queue:</strong> CAMPAIGN tab ? queue it. Pause/resume/retry from CAMPAIGN HISTORY. SCHEDULE sets the window; caps + warm-up live on EMAIL.</li>
                       </ol>
                     </details>
@@ -5008,10 +5008,10 @@ sudo tail -f /var/log/maillog`}</pre>
                       <summary>SEND ENGINES</summary>
                       <table className="w-table help-table"><thead><tr><th>MODE</th><th>WHAT IT DOES</th><th>NEEDS</th></tr></thead><tbody>
                         <tr><td>SMTP</td><td>Any authenticated SMTP server or the account pool</td><td>host:port, user, password (or pool accounts)</td></tr>
-                        <tr><td>DIRECT MX</td><td>Delivers to recipient MX on port 25 — no provider</td><td>FROM NAME + FROM EMAIL; port 25 open outbound</td></tr>
+                        <tr><td>DIRECT MX</td><td>Delivers to recipient MX on port 25 - no provider</td><td>FROM NAME + FROM EMAIL; port 25 open outbound</td></tr>
                         <tr><td>RELAY</td><td>Auth-free relay / IP-allowlisted host</td><td>relay host:port</td></tr>
                         <tr><td>PROXY</td><td>Direct send tunneled through HTTP/SOCKS4/5</td><td>proxy string + from address</td></tr>
-                        <tr><td>GRAPH</td><td>Microsoft 365 via Graph API — app or delegated</td><td>client id + secret + tenant, or pool MS mailboxes</td></tr>
+                        <tr><td>GRAPH</td><td>Microsoft 365 via Graph API - app or delegated</td><td>client id + secret + tenant, or pool MS mailboxes</td></tr>
                         <tr><td>GMAIL</td><td>Gmail API with OAuth</td><td>client id + secret + refresh token</td></tr>
                         <tr><td>HTTP API</td><td>SendGrid · SES · Mailgun · Postmark · Brevo · SparkPost · Elastic · Mandrill · custom endpoint</td><td>API key; SES adds IAM user + region, Mailgun adds domain, custom adds URL</td></tr>
                       </tbody></table>
@@ -5019,7 +5019,7 @@ sudo tail -f /var/log/maillog`}</pre>
 
                     <details className="help-sec">
                       <summary>MAILBOX POOL / MS RT IMPORT</summary>
-                      <p className="help-p">SMTP tab → ACCOUNT POOL → <code>IMPORT MS RT</code> — one account per line, up to 200 at once. Accepted formats:</p>
+                      <p className="help-p">SMTP tab → ACCOUNT POOL → <code>IMPORT MS RT</code> - one account per line, up to 200 at once. Accepted formats:</p>
                       <pre className="help-pre">{`email@x.com:client_id:M.C5...rt      email:cid:rt
 client_id:M.C5...rt                cid:rt
 email|cid|rt · email,cid,rt · email;cid;rt
@@ -5029,62 +5029,62 @@ client_id:secret:tenant            app creds (no RT)
                     </details>
 
                     <details className="help-sec">
-                      <summary>AI — HELPER · WRITER · ASSIST</summary>
-                      <p className="help-p">Configure in SETTINGS → AI ASSISTANT: endpoint (OpenAI-compatible or Gemini URL), API key, model — LIST MODELS shows the live list; dead model IDs self-heal on next call.</p>
+                      <summary>AI - HELPER · WRITER · ASSIST</summary>
+                      <p className="help-p">Configure in SETTINGS → AI ASSISTANT: endpoint (OpenAI-compatible or Gemini URL), API key, model - LIST MODELS shows the live list; dead model IDs self-heal on next call.</p>
                       <ul className="help-list">
-                        <li><strong>✦ RBC Helper AI</strong> (bottom-right button) — chatbot with live access to your sender state. Ask why sends fail, how much quota is left, or to rewrite the draft. ⚡ buttons verify accounts, pause/resume/retry campaigns, send tests, reset quotas, navigate tabs. → apply buttons write its output into subject/preheader/body.</li>
-                        <li><strong>AI WRITER tab</strong> — full drafting workspace with presets + a document generator (invoice/statement/notice/ICS) that attaches straight to the letter.</li>
-                        <li><strong>AI ASSIST panel</strong> (LETTER tab) — quick rewrites against the current draft; same apply flow.</li>
-                        <li><strong>SPAM CHECK → FIX WITH AI</strong> — scores the draft, then one click has AI rewrite around the findings.</li>
+                        <li><strong>✦ RBC Helper AI</strong> (bottom-right button) - chatbot with live access to your sender state. Ask why sends fail, how much quota is left, or to rewrite the draft. ⚡ buttons verify accounts, pause/resume/retry campaigns, send tests, reset quotas, navigate tabs. → apply buttons write its output into subject/preheader/body.</li>
+                        <li><strong>AI WRITER tab</strong> - full drafting workspace with presets + a document generator (invoice/statement/notice/ICS) that attaches straight to the letter.</li>
+                        <li><strong>AI ASSIST panel</strong> (LETTER tab) - quick rewrites against the current draft; same apply flow.</li>
+                        <li><strong>SPAM CHECK → FIX WITH AI</strong> - scores the draft, then one click has AI rewrite around the findings.</li>
                       </ul>
                     </details>
 
                     <details className="help-sec">
                       <summary>SORTER</summary>
-                      <p className="help-p">SORTER tab — paste any raw list (commas, lines, mixed text). Extracts emails, dedupes, syntax-checks, flags disposable + role addresses, buckets by live MX provider. Copy clean or per-provider lists — nothing is imported unless you take it to CONTACTS yourself.</p>
+                      <p className="help-p">SORTER tab - paste any raw list (commas, lines, mixed text). Extracts emails, dedupes, syntax-checks, flags disposable + role addresses, buckets by live MX provider. Copy clean or per-provider lists - nothing is imported unless you take it to CONTACTS yourself.</p>
                     </details>
 
                     <details className="help-sec">
                       <summary>PLACEHOLDERS</summary>
-                      <p className="help-p"><code>[Firstname] [Lastname] [Company] [Email]</code> — recipient fields. <code>++rbc_url++ ++rbc_link++ ++rbc_short++</code> — random link from the pool. <code>++rbc_domain1++</code> etc — rotation tokens. Full list in the LETTER tab tag palette.</p>
+                      <p className="help-p"><code>[Firstname] [Lastname] [Company] [Email]</code> - recipient fields. <code>++rbc_url++ ++rbc_link++ ++rbc_short++</code> - random link from the pool. <code>++rbc_domain1++</code> etc - rotation tokens. Full list in the LETTER tab tag palette.</p>
                     </details>
 
                     <details className="help-sec">
                       <summary>DELIVERABILITY CHECKLIST</summary>
                       <ul className="help-list">
                         <li>DKIM on (SETTINGS ? SENDER IDENTITY) + SPF/DMARC on the sending domain</li>
-                        <li>Warm-up enabled on a fresh IP — ramp 2–3 weeks</li>
+                        <li>Warm-up enabled on a fresh IP - ramp 2–3 weeks</li>
                         <li>TRACKING off for cold lists; on for engaged ones</li>
-                        <li>VERIFY DNS + SORTER before every import — kill no-MX/disposable early</li>
-                        <li>Watch BOUNCES — hard bounces and complaints suppress automatically</li>
-                        <li>SPAM CHECK every draft — fix what it flags before queueing</li>
+                        <li>VERIFY DNS + SORTER before every import - kill no-MX/disposable early</li>
+                        <li>Watch BOUNCES - hard bounces and complaints suppress automatically</li>
+                        <li>SPAM CHECK every draft - fix what it flags before queueing</li>
                       </ul>
                     </details>
 
                     <details className="help-sec">
                       <summary>TROUBLESHOOTING</summary>
                       <table className="w-table help-table"><thead><tr><th>SYMPTOM</th><th>FIX</th></tr></thead><tbody>
-                        <tr><td>AI 401 / "not working"</td><td>Key got wiped or is wrong — re-enter it in SETTINGS → AI ASSISTANT, save, retry. LIST MODELS confirms the key works.</td></tr>
-                        <tr><td>AI 503 "high demand"</td><td>Transient — the engine retries then fails over to the next live model automatically and persists the winner.</td></tr>
-                        <tr><td>Pool account in COOLDOWN</td><td>It failed recently — wait it out or VERIFY ALL to retest now. Check last_error in the pool table.</td></tr>
-                        <tr><td>GRAPH sends but pool mailboxes idle</td><td>Normal if pool is empty — import MS RT creds. Single-engine creds only run when the pool has zero MS accounts.</td></tr>
-                        <tr><td>API mode "Configure a from/direct email"</td><td>HTTP API sends via DIRECT CONFIG fields — fill FROM NAME + FROM EMAIL in SETTINGS.</td></tr>
-                        <tr><td>Queue won't start</td><td>CAMPAIGN tab tells you why — missing engine creds, empty list, or send-window closed (see SCHEDULE).</td></tr>
+                        <tr><td>AI 401 / "not working"</td><td>Key got wiped or is wrong - re-enter it in SETTINGS → AI ASSISTANT, save, retry. LIST MODELS confirms the key works.</td></tr>
+                        <tr><td>AI 503 "high demand"</td><td>Transient - the engine retries then fails over to the next live model automatically and persists the winner.</td></tr>
+                        <tr><td>Pool account in COOLDOWN</td><td>It failed recently - wait it out or VERIFY ALL to retest now. Check last_error in the pool table.</td></tr>
+                        <tr><td>GRAPH sends but pool mailboxes idle</td><td>Normal if pool is empty - import MS RT creds. Single-engine creds only run when the pool has zero MS accounts.</td></tr>
+                        <tr><td>API mode "Configure a from/direct email"</td><td>HTTP API sends via DIRECT CONFIG fields - fill FROM NAME + FROM EMAIL in SETTINGS.</td></tr>
+                        <tr><td>Queue won't start</td><td>CAMPAIGN tab tells you why - missing engine creds, empty list, or send-window closed (see SCHEDULE).</td></tr>
                       </tbody></table>
                     </details>
 
                     <details className="help-sec">
-                      <summary>FAQ — WHERE PEOPLE GET STUCK</summary>
+                      <summary>FAQ - WHERE PEOPLE GET STUCK</summary>
                       <table className="w-table help-table"><thead><tr><th>QUESTION</th><th>ANSWER</th></tr></thead><tbody>
-                        <tr><td>MS RT import says "unparseable line"</td><td>Every line must carry a refresh token AND a client id — or a JSON dump that contains an <code>access_token</code> (client + tenant get harvested from it). Bare <code>1.xxx</code> tokens auto-bind the Teams public client. Whole vault exports and <code>rubicon_backup</code> gzip blobs are supported — paste the entire blob, or use <code>SELECT FILE</code>. A line that is only a fragment (half a token, a JSON shard) can't import — re-export the file instead of copy-pasting through a clipped window.</td></tr>
-                        <tr><td>PORT 25 BLOCKED in the sidebar</td><td>Your host/provider filters outbound SMTP. DIRECT MX mode needs port 25 open — ask the provider to unblock it, or switch engines: SMTP pool, GRAPH, or an HTTP API provider (SendGrid/SES/etc.) doesn't need port 25 at all.</td></tr>
-                        <tr><td>Emails land in spam</td><td>Run the spam checker on the draft before queueing — it scores triggers and hands fixes to the AI in one click. Then the deliverability basics: SPF + DKIM + DMARC aligned on the sending domain (DKIM guide lives in SETTINGS), a real unsubscribe link (auto-inserted), warmed-up volume (start low, ramp), and clean lists (SORTER first — kills dead domains and disposables that tank reputation).</td></tr>
+                        <tr><td>MS RT import says "unparseable line"</td><td>Every line must carry a refresh token AND a client id - or a JSON dump that contains an <code>access_token</code> (client + tenant get harvested from it). Bare <code>1.xxx</code> tokens auto-bind the Teams public client. Whole vault exports and <code>rubicon_backup</code> gzip blobs are supported - paste the entire blob, or use <code>SELECT FILE</code>. A line that is only a fragment (half a token, a JSON shard) can't import - re-export the file instead of copy-pasting through a clipped window.</td></tr>
+                        <tr><td>PORT 25 BLOCKED in the sidebar</td><td>Your host/provider filters outbound SMTP. DIRECT MX mode needs port 25 open - ask the provider to unblock it, or switch engines: SMTP pool, GRAPH, or an HTTP API provider (SendGrid/SES/etc.) doesn't need port 25 at all.</td></tr>
+                        <tr><td>Emails land in spam</td><td>Run the spam checker on the draft before queueing - it scores triggers and hands fixes to the AI in one click. Then the deliverability basics: SPF + DKIM + DMARC aligned on the sending domain (DKIM guide lives in SETTINGS), a real unsubscribe link (auto-inserted), warmed-up volume (start low, ramp), and clean lists (SORTER first - kills dead domains and disposables that tank reputation).</td></tr>
                         <tr><td>"LAUNCH" is greyed out</td><td>The setup wizard is gating it - one of the four steps isn't ready: LETTER (subject + body), AUDIENCE (=1 confirmed contact), ENGINE (creds for the selected send type - the step tells you exactly which field is missing), WINDOW (send window). Fix the amber step, launch unlocks.</td></tr>
-                        <tr><td>Contact import won't accept my list</td><td>Two gates: the consent checkbox must be ticked, and emails must parse — columns <code>email, first_name, last_name, company</code>. Messy exports? Run them through SORTER first — it extracts valid addresses from any paste, then <code>IMPORT CLEAN → CONTACTS</code>.</td></tr>
-                        <tr><td>Campaign stuck / sending slow</td><td>Check CAMPAIGN HISTORY for per-account errors, then the sidebar: PORT 25 blocked? Accounts in COOLDOWN? Quotas — each mailbox has a daily cap; exhausted accounts pause rotation until reset. SCHEDULE's window may be closed right now (it shows 24/7 when open). Warm-up ramp in SETTINGS deliberately throttles fresh setups.</td></tr>
-                        <tr><td>AI WRITER is slow or errors</td><td>Assist calls time out at 60s and fail over through your provider's live model list until one answers — the winning model is persisted. If it still fails, your AI key/endpoint in SETTINGS is dead: LIST MODELS there is the litmus test. Speed depends on the model you picked — smaller models answer in seconds, frontier models take longer but write better HTML.</td></tr>
-                        <tr><td>Forgot the dashboard token</td><td>It's in <code>.env</code> as <code>DASHBOARD_TOKEN</code> on the machine running the server. Change it there and restart. Sessions live in sessionStorage — closing the tab logs you out.</td></tr>
-                        <tr><td>Where do MS RT mailboxes come from?</td><td>They send via Microsoft Graph inside the normal rotation — same quotas, cooldowns and failover as SMTP pool accounts. VERIFY ALL handshakes every account; dead ones drop for 6h. App creds (<code>cid:secret:tenant</code>) import every mailbox in the tenant — that needs User.Read.All consent on the app.</td></tr>
+                        <tr><td>Contact import won't accept my list</td><td>Two gates: the consent checkbox must be ticked, and emails must parse - columns <code>email, first_name, last_name, company</code>. Messy exports? Run them through SORTER first - it extracts valid addresses from any paste, then <code>IMPORT CLEAN → CONTACTS</code>.</td></tr>
+                        <tr><td>Campaign stuck / sending slow</td><td>Check CAMPAIGN HISTORY for per-account errors, then the sidebar: PORT 25 blocked? Accounts in COOLDOWN? Quotas - each mailbox has a daily cap; exhausted accounts pause rotation until reset. SCHEDULE's window may be closed right now (it shows 24/7 when open). Warm-up ramp in SETTINGS deliberately throttles fresh setups.</td></tr>
+                        <tr><td>AI WRITER is slow or errors</td><td>Assist calls time out at 60s and fail over through your provider's live model list until one answers - the winning model is persisted. If it still fails, your AI key/endpoint in SETTINGS is dead: LIST MODELS there is the litmus test. Speed depends on the model you picked - smaller models answer in seconds, frontier models take longer but write better HTML.</td></tr>
+                        <tr><td>Forgot the dashboard token</td><td>It's in <code>.env</code> as <code>DASHBOARD_TOKEN</code> on the machine running the server. Change it there and restart. Sessions live in sessionStorage - closing the tab logs you out.</td></tr>
+                        <tr><td>Where do MS RT mailboxes come from?</td><td>They send via Microsoft Graph inside the normal rotation - same quotas, cooldowns and failover as SMTP pool accounts. VERIFY ALL handshakes every account; dead ones drop for 6h. App creds (<code>cid:secret:tenant</code>) import every mailbox in the tenant - that needs User.Read.All consent on the app.</td></tr>
                       </tbody></table>
                     </details>
                   </div>
@@ -5120,7 +5120,7 @@ client_id:secret:tenant            app creds (no RT)
         <div className="dlg-overlay">
           <div className="dlg-card" role="dialog" aria-label="Extract contacts progress">
             <div className="dlg-head">
-              <div className="dlg-title">EXTRACT CONTACTS — {extractJob.owner}</div>
+              <div className="dlg-title">EXTRACT CONTACTS - {extractJob.owner}</div>
               <button className="dlg-close" aria-label="Close extract dialog" onClick={() => setExtractJob(null)}>?</button>
             </div>
             {extractJob.status === 'pulling' && (
@@ -5130,19 +5130,19 @@ client_id:secret:tenant            app creds (no RT)
                 </div>
                 <div className="x-prog-line">
                   {extractJob.total
-                    ? `${Math.round(extractJob.fetched / extractJob.total * 100)}% — ${extractJob.fetched} of ${extractJob.total} contacts`
+                    ? `${Math.round(extractJob.fetched / extractJob.total * 100)}% - ${extractJob.fetched} of ${extractJob.total} contacts`
                     : `${extractJob.fetched} contacts pulled…`}
                 </div>
               </>
             )}
             {extractJob.status === 'failed' && (
-              <div className="dlg-msg" style={{ color: 'var(--red)' }}>Pull failed — {extractJob.error}</div>
+              <div className="dlg-msg" style={{ color: 'var(--red)' }}>Pull failed - {extractJob.error}</div>
             )}
             {extractJob.status === 'done' && (
               <>
                 <div className="x-prog-bar"><div className="x-prog-fill" style={{ width: '100%' }} /></div>
                 <div className="dlg-msg" style={{ marginTop: 10 }}><strong>{extractJob.fetched}</strong> contact(s) pulled. Download a copy or file them into a mail list.</div>
-                <label className="field-label">EXPORT TO LIST <span className="dim">— existing name merges</span></label>
+                <label className="field-label">EXPORT TO LIST <span className="dim">- existing name merges</span></label>
                 <input className="w-input dlg-input" value={extractJob.list} onChange={(e) => setExtractJob({ ...extractJob, list: e.target.value })} list="rbc-lists" />
                 <div className="dlg-actions" style={{ justifyContent: 'space-between' }}>
                   <button className="btn-sm" onClick={downloadExtractCsv}>? DOWNLOAD CSV</button>
@@ -5199,7 +5199,7 @@ client_id:secret:tenant            app creds (no RT)
               <button className="dlg-close" aria-label="Close A/B test" onClick={() => { setAbTestOpen(false); setAbTestCampaignId(null); setSubjectVariants([]); setNewVariantSubject(''); }}>?</button>
             </div>
             <div className="dlg-msg">
-              <p className="dim-txt">Campaign #{abTestCampaignId} — spin multiple subject variants, split-test across recipients, track open/click rates.</p>
+              <p className="dim-txt">Campaign #{abTestCampaignId} - spin multiple subject variants, split-test across recipients, track open/click rates.</p>
               <div className="ab-test-input-row" style={{ marginBottom: 8 }}>
                 <button className="btn-sm" disabled={aiSubjectBusy} title="AI generates subject variants from the letter" onClick={async () => {
                   setAiSubjectBusy(true);
@@ -5207,7 +5207,7 @@ client_id:secret:tenant            app creds (no RT)
                     const res = await aiApi('/api/ai/assist', {
                       method: 'POST',
                       body: {
-                        prompt: 'Write 6 alternative subject lines for this email campaign. Rules: each on its own line, under 60 characters, varied tone — no numbering, no quotes, no explanations, no preamble.',
+                        prompt: 'Write 6 alternative subject lines for this email campaign. Rules: each on its own line, under 60 characters, varied tone - no numbering, no quotes, no explanations, no preamble.',
                         subject: draft.subject, html: draft.html, text: draft.text,
                       },
                     });
@@ -5334,7 +5334,7 @@ client_id:secret:tenant            app creds (no RT)
             )}
             {!chatMsgs.length && (
               <>
-                <div className="dim-txt" style={{ padding: 10 }}>Ask anything — rewrites, deliverability, pool health, provider questions. Or:</div>
+                <div className="dim-txt" style={{ padding: 10 }}>Ask anything - rewrites, deliverability, pool health, provider questions. Or:</div>
                 <div className="chat-sugg">
                   {chatSugg.map((s) => (
                     <button key={s} className="chat-sugg-chip" disabled={!aiReady} onClick={() => sendChat(s)}>{s}</button>
@@ -5378,7 +5378,7 @@ client_id:secret:tenant            app creds (no RT)
           <div className="chat-foot">
             {chatEditIndex !== null && (
               <div className="chat-editing-note">
-                <span>Editing an earlier prompt — send to replace everything after it.</span>
+                <span>Editing an earlier prompt - send to replace everything after it.</span>
                 <button type="button" className="btn-xs" onClick={() => { setChatEditIndex(null); setChatInput(''); }}>CANCEL</button>
               </div>
             )}
@@ -5426,7 +5426,7 @@ client_id:secret:tenant            app creds (no RT)
         <div className="dlg-overlay" onClick={closeAwPreview}>
           <div className="dlg-card aw-preview-dlg" onClick={(e) => e.stopPropagation()}>
             <div className="dlg-head">
-              <div className="dlg-title">PREVIEW — {awPreview.attachment?.filename || 'document'}</div>
+              <div className="dlg-title">PREVIEW - {awPreview.attachment?.filename || 'document'}</div>
               <button className="dlg-close" aria-label="Close preview" onClick={closeAwPreview}>?</button>
             </div>
             <div className="aw-preview-body">

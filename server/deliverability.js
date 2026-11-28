@@ -101,7 +101,7 @@ export function createDeliverability({
     if (!spfRecords.length) {
       spf = status('fail', 'MISSING', spfResult.error === 'ENOTFOUND' ? `No TXT records at ${domain}.` : 'No SPF record found.');
     } else if (spfRecords.length > 1) {
-      spf = status('warn', 'MULTIPLE', 'More than one SPF record — receivers may ignore all of them.');
+      spf = status('warn', 'MULTIPLE', 'More than one SPF record - receivers may ignore all of them.');
     } else if (/\+\s*all\b/i.test(spfRecords[0])) {
       spf = status('warn', '+ALL', 'SPF ends in +all, which authorizes every sender. Use -all or ~all.');
     } else if (/^\s*v=spf1\s*[~-]all\s*$/i.test(spfRecords[0])) {
@@ -127,7 +127,7 @@ export function createDeliverability({
     let dkim;
     if (!settings.dkimEnabled) {
       dkim = providerSigned
-        ? status('off', 'PROVIDER', 'DKIM signing is off here — the provider signs outbound mail with the domain\'s own DKIM record.')
+        ? status('off', 'PROVIDER', 'DKIM signing is off here - the provider signs outbound mail with the domain\'s own DKIM record.')
         : status('warn', 'OFF', 'Enable DKIM signing in SETTINGS so receivers can authenticate the domain.');
     } else if (!selector || !dkimDomain) {
       dkim = status('warn', 'INCOMPLETE', 'DKIM is on but the selector or domain is empty.');
@@ -144,8 +144,8 @@ export function createDeliverability({
     let ptr;
     if (!ptrRelevant) {
       ptr = status('off', 'N/A', mode === 'relay'
-        ? 'The relay provider sends from its own IPs — PTR is theirs to manage.'
-        : 'This engine sends from provider IPs — PTR is not set on your server.');
+        ? 'The relay provider sends from its own IPs - PTR is theirs to manage.'
+        : 'This engine sends from provider IPs - PTR is not set on your server.');
     } else if (!netInfo?.publicIp) {
       ptr = status('unknown', 'NO IP', 'The public IP could not be detected.');
     } else if (!ptrResult.names.length) {
@@ -159,8 +159,8 @@ export function createDeliverability({
     let port25;
     if (mode === 'direct' || mode === 'socks5') {
       port25 = netInfo?.port25?.open
-        ? status('pass', 'OPEN', 'Outbound port 25 is reachable — direct MX can deliver.')
-        : status('fail', 'BLOCKED', `Port 25 ${netInfo?.port25?.reason || 'filtered'} — use relay/SMTP mode or ask the host to unblock it.`);
+        ? status('pass', 'OPEN', 'Outbound port 25 is reachable - direct MX can deliver.')
+        : status('fail', 'BLOCKED', `Port 25 ${netInfo?.port25?.reason || 'filtered'} - use relay/SMTP mode or ask the host to unblock it.`);
     } else if (mode === 'relay') {
       port25 = settings.relayHost
         ? status('pass', 'RELAY', `${settings.relayHost}:${settings.relayPort || 25}${settings.relaySecure ? ' (TLS)' : ''}`)
@@ -170,7 +170,7 @@ export function createDeliverability({
         ? status('pass', 'SMTP AUTH', `${smtp.host}:${smtp.port}${smtp.secure ? ' (SSL)' : ' (STARTTLS)'}`)
         : status('warn', 'NOT SET', 'Configure an SMTP server in SETTINGS.');
     } else {
-      port25 = status('pass', mode.toUpperCase(), 'API engine — no outbound port 25 needed.');
+      port25 = status('pass', mode.toUpperCase(), 'API engine - no outbound port 25 needed.');
     }
 
     const base = String(settings.publicBaseUrl || '').trim();

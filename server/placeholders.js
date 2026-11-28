@@ -185,7 +185,7 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
   const lowerFields = new Map();
   for (const [key, value] of fields) lowerFields.set(key.toLowerCase(), value);
 
-  // ++tag++ map — generated once per email render
+  // ++tag++ map - generated once per email render
   const fakerData = createFakerData();
   const rbcMap = {
     '++rbc_email++': email,
@@ -239,7 +239,7 @@ export function renderTemplate(template, context, format = 'html') {
   const encode = format === 'html' ? escapeHtml : (value) => String(value ?? '');
   let result = String(template || '');
 
-  // 1. ++tag++ replacements (literal, no HTML escaping on the keys — values are encoded)
+  // 1. ++tag++ replacements (literal, no HTML escaping on the keys - values are encoded)
   //    rbc_* is canonical; legacy w3ll_* aliases still resolve for old drafts
   for (const [tag, value] of Object.entries(context.rbcMap || {})) {
     result = result.split(tag).join(encode(value));

@@ -1,7 +1,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 
-// Staged SMTP relay diagnostic — walks the real protocol so a rejection shows
+// Staged SMTP relay diagnostic - walks the real protocol so a rejection shows
 // the exact stage (connect / EHLO / STARTTLS / AUTH / MAIL / RCPT) instead of
 // one opaque nodemailer error.
 
@@ -52,7 +52,7 @@ class SmtpSession {
       const timer = setTimeout(() => reject(new Error('reply timeout')), this.timeoutMs);
       const onData = (chunk) => {
         this.buf += chunk.toString('utf8');
-        // reply complete when a "NNN " (space) status line appears —
+        // reply complete when a "NNN " (space) status line appears -
         // multiline replies continue on "NNN-" lines
         const done = /\r\n\d{3} /.test(this.buf) || /^\d{3} /.test(this.buf);
         if (!done) return;
@@ -93,7 +93,7 @@ export async function diagnoseRelay({ host, port = 587, security = 0, username =
       return { stages, ok: false };
     }
 
-    // 2. greeting banner 220 — readReply expects us to have sent nothing; greeting arrives unsolicited.
+    // 2. greeting banner 220 - readReply expects us to have sent nothing; greeting arrives unsolicited.
     //    SmtpSession.readReply works for unsolicited data too.
     try {
       const greet = await s.readReply();
@@ -145,10 +145,10 @@ export async function diagnoseRelay({ host, port = 587, security = 0, username =
         return { stages, ok: false };
       }
     } else {
-      stage('AUTH', true, 'skipped — IP allowlist');
+      stage('AUTH', true, 'skipped - IP allowlist');
     }
 
-    // 6. MAIL FROM / RCPT TO — only when a test recipient is given
+    // 6. MAIL FROM / RCPT TO - only when a test recipient is given
     if (testTo) {
       const sender = from || `noreply@${ehloName}`;
       try {
@@ -159,7 +159,7 @@ export async function diagnoseRelay({ host, port = 587, security = 0, username =
         stage('RCPT TO', r.code === 250 || r.code === 251, `${r.code} ${testTo}`);
         if (r.code !== 250 && r.code !== 251) return { stages, ok: false };
         await s.command('RSET').catch(() => {});
-        stage('Envelope', true, 'sender + recipient accepted — relay will take mail');
+        stage('Envelope', true, 'sender + recipient accepted - relay will take mail');
       } catch (e) {
         stage('Envelope', false, e.message || String(e));
         return { stages, ok: false };

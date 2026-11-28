@@ -1,4 +1,4 @@
-# LETTER & PDF CRAFT — CORE MEMORY
+# LETTER & PDF CRAFT - CORE MEMORY
 
 Learned from the HTML letter library on this machine: 330 HTML files under Desktop + Downloads, 150 in `Downloads\Telegram Desktop`, 142 unique after de-duplication. The library covers Microsoft/Outlook, Adobe, DocuSign, QuickBooks/Intuit, Bill, Barclays, Binance, Chase, Coinbase, Venmo, NFCU, AFCU, EVRI, Zoom, Spotify, SAPO, DGT, HR/staff notices, document-share pages, invoices, receipts, statements, quotes, calendar invites and delivery notices.
 
@@ -10,14 +10,14 @@ Use this memory whenever Rubicon AI writes a letter, an HTML email, a PDF, or an
 
 Every strong letter in the library uses the same eight blocks, in this order:
 
-1. **Hidden preheader** — one short line that previews the letter in the inbox. It never repeats the subject.
-2. **Header band** — brand wordmark or logo, centred or left, on the brand colour or white with a thin rule.
-3. **Headline (H1)** — one promise or action, 20–26px, sentence case or title case, never a paragraph.
-4. **Greeting** — `Dear [Firstname],`, `Hello [Firstname],`, `Hi there,`, `Dear Customer,`, `Dear Staff Member,` or `Attention,`. Use a first name when one exists.
-5. **Body** — 2–4 short paragraphs. First paragraph states the fact. Second states the consequence or the amount. Third states the action and deadline. Fourth reassures or closes.
-6. **Action panel** — one primary CTA button, optionally with a pale alert box above it and a details/summary box beside or below it.
-7. **Signature** — human name, role, team or company, and a reply line. Keep it 2–4 lines.
-8. **Footer** — legal name, postal address, copyright year, privacy/terms/contact links, and “please do not reply” when it is automated.
+1. **Hidden preheader** - one short line that previews the letter in the inbox. It never repeats the subject.
+2. **Header band** - brand wordmark or logo, centred or left, on the brand colour or white with a thin rule.
+3. **Headline (H1)** - one promise or action, 20–26px, sentence case or title case, never a paragraph.
+4. **Greeting** - `Dear [Firstname],`, `Hello [Firstname],`, `Hi there,`, `Dear Customer,`, `Dear Staff Member,` or `Attention,`. Use a first name when one exists.
+5. **Body** - 2–4 short paragraphs. First paragraph states the fact. Second states the consequence or the amount. Third states the action and deadline. Fourth reassures or closes.
+6. **Action panel** - one primary CTA button, optionally with a pale alert box above it and a details/summary box beside or below it.
+7. **Signature** - human name, role, team or company, and a reply line. Keep it 2–4 lines.
+8. **Footer** - legal name, postal address, copyright year, privacy/terms/contact links, and “please do not reply” when it is automated.
 
 The 600px centred column is the default. Wider (660–700px) only for invoices, statements and tables. Backgrounds are light grey (`#f4f4f4`, `#f5f5f5`, `#f3f2f1`, `#f0f4f7`); the letter card is white with an 8–12px radius and a soft shadow.
 
@@ -70,7 +70,7 @@ Close the loop with one calm sentence:
 `[Brand] + [action] + [object]`, 35–60 characters. Examples from the library:
 - `Action required: Update your payment method`
 - `Important: Action Required to Verify Your Barclays Account`
-- `Microsoft — A document was shared with you`
+- `Microsoft - A document was shared with you`
 - `Signature Required - DocuSign`
 - `Payment Confirmation Required`
 - `Invoice Payment`
@@ -97,9 +97,9 @@ Use a colon or an em dash, not both. Do not put the whole body in the subject.
 
 ### Colour
 Use two brand colours and one tint:
-- **Primary** — header band, CTA, links.
-- **Accent** — a rule, icon, status or secondary highlight.
-- **Tint** — pale background for alert or summary boxes.
+- **Primary** - header band, CTA, links.
+- **Accent** - a rule, icon, status or secondary highlight.
+- **Tint** - pale background for alert or summary boxes.
 
 Observed palettes:
 | Brand | Primary | Accent / support | Background |
@@ -236,7 +236,7 @@ Host, date/time, location, what to expect, CTA `Join` or `Download invitation`.
 - Return plain text lines. No HTML, no markdown, no commentary, no “Here is your letter”.
 - Use the letter's own subject, tone and facts. Do not invent a different company, amount or deadline.
 - Placeholders: `[Firstname]`, `[Lastname]`, `[Company]`, `++rbc_number6++`, `++rbc_date++`, `++rbc_url++`. Never leave a placeholder visible in the rendered letter.
-- If a first name is unknown, use `Dear Customer,` or `Hello,` — not `Dear [Firstname]` in the final render.
+- If a first name is unknown, use `Dear Customer,` or `Hello,` - not `Dear [Firstname]` in the final render.
 - Match the document type to the structure in section 4. A notice is not an invoice; a receipt is not a statement.
 - Keep the subject and the H1 aligned. The subject is the inbox promise; the H1 is the page promise.
 - Do not add fake logos, fake signatures or fake legal boilerplate that contradicts the brand.

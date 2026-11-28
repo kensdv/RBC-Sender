@@ -138,7 +138,7 @@ function buildPriorityHeaders(priority) {
   return {};
 }
 
-// Per-send HTML randomization — unique byte structure every email (anti-fingerprint)
+// Per-send HTML randomization - unique byte structure every email (anti-fingerprint)
 function randomizeHtml(html) {
   if (!html) return html;
   let out = html;
@@ -153,7 +153,7 @@ function randomizeHtml(html) {
   return out;
 }
 
-// ZWNJ/soft-hyphen spam-word bypass — breaks filter tokenization
+// ZWNJ/soft-hyphen spam-word bypass - breaks filter tokenization
 const SPAM_WORDS = ['free','winner','claim','urgent','offer','discount','viagra','casino','loan','credit','act now','limited time','risk free','money back','click here','verify your','suspended','invoice','payment','account'];
 function spamBypassText(text) {
   if (!text) return text;
@@ -242,7 +242,7 @@ async function resolveMxHost(domain) {
 }
 
 function transportFor(smtp, dkim = null, proxy = '') {
-  // Implicit TLS only makes sense on 465 — anywhere else it kills the greeting
+  // Implicit TLS only makes sense on 465 - anywhere else it kills the greeting
   // (587 negotiates STARTTLS after a plaintext banner).
   const secure = Number(smtp.port) === 465 ? true : false;
   return nodemailer.createTransport({
@@ -511,7 +511,7 @@ async function graphAccessToken(settings) {
   const key = 'graph';
   if (tokenCache[key] && tokenCache[key].exp > Date.now()) return tokenCache[key].token;
   if (!settings.engineClientId || !settings.engineClientSecret || !settings.engineTenant) {
-    throw Object.assign(new Error('Graph engine not configured — set client id, secret and tenant (or connect a Microsoft account for delegated access)'), { statusCode: 400 });
+    throw Object.assign(new Error('Graph engine not configured - set client id, secret and tenant (or connect a Microsoft account for delegated access)'), { statusCode: 400 });
   }
   const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(settings.engineTenant)}/oauth2/v2.0/token`, {
     method: 'POST',
@@ -539,7 +539,7 @@ async function gmailAccessToken(settings) {
   const key = 'gmail';
   if (tokenCache[key] && tokenCache[key].exp > Date.now()) return tokenCache[key].token;
   if (!settings.engineClientId || !settings.engineClientSecret || !settings.engineRefreshToken) {
-    throw Object.assign(new Error('Gmail engine not configured — set client id, secret and refresh token'), { statusCode: 400 });
+    throw Object.assign(new Error('Gmail engine not configured - set client id, secret and refresh token'), { statusCode: 400 });
   }
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -593,7 +593,7 @@ async function msRtRedeem(clientId, refreshToken, tenant) {
   let data = await res.json().catch(() => ({}));
   // Imported RTs carry their own consented scope set. Some first-party clients
   // (e.g. Microsoft Office) reject an explicit Graph scope with AADSTS65002
-  // even though the token itself is valid — always retry once without scope.
+  // even though the token itself is valid - always retry once without scope.
   if (!res.ok) {
     const detail = String(data.error_description || data.error || '');
     if (!/invalid_grant|AADSTS50173|AADSTS700082|revoked|expired/i.test(detail)) {
@@ -607,10 +607,10 @@ async function msRtRedeem(clientId, refreshToken, tenant) {
 
 function msRtError(detail) {
   if (/AADSTS50173|AADSTS700082|invalid_grant|revoked|expired/i.test(detail)) {
-    return Object.assign(new Error(`MS RT token revoked or expired — re-import a fresh refresh token for this mailbox. (${detail.split('.')[0]})`), { code: 'REAUTH' });
+    return Object.assign(new Error(`MS RT token revoked or expired - re-import a fresh refresh token for this mailbox. (${detail.split('.')[0]})`), { code: 'REAUTH' });
   }
   if (/AADSTS9002313|AADSTS7000012/i.test(detail)) {
-    return Object.assign(new Error(`MS RT token needs its tenant or client id — import it as email:client_id:rt (or add the mailbox email) so it can be redeemed. (${detail.split('.')[0]})`), { code: 'NEEDS_TENANT' });
+    return Object.assign(new Error(`MS RT token needs its tenant or client id - import it as email:client_id:rt (or add the mailbox email) so it can be redeemed. (${detail.split('.')[0]})`), { code: 'NEEDS_TENANT' });
   }
   return new Error(`MS RT token failed: ${detail}`);
 }
@@ -672,7 +672,7 @@ export async function msTenantFromEmail(email) {
   return '';
 }
 
-// App-credentials (client_id + client_secret + tenant) — app-level token, .default scope.
+// App-credentials (client_id + client_secret + tenant) - app-level token, .default scope.
 async function msCcAccessToken(clientId, clientSecret, tenant, force = false) {
   const key = `mscc:${clientId}:${createHash('sha256').update(clientSecret).digest('hex').slice(0, 16)}`;
   if (force) delete tokenCache[key];
@@ -691,7 +691,7 @@ async function msCcAccessToken(clientId, clientSecret, tenant, force = false) {
   return tokenCache[key].token;
 }
 
-// App creds have no /me — verify by looking the mailbox up via /users (needs User.Read.All).
+// App creds have no /me - verify by looking the mailbox up via /users (needs User.Read.All).
 export async function msCcVerifyMailbox(clientId, clientSecret, tenant, mailbox) {
   // Force a fresh app token so permissions added in Azure take effect immediately.
   const token = await msCcAccessToken(clientId, clientSecret, tenant, true);
@@ -702,7 +702,7 @@ export async function msCcVerifyMailbox(clientId, clientSecret, tenant, mailbox)
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const detail = data.error?.message || res.statusText;
-    if (res.status === 403) throw new Error(`mailbox lookup 403: ${detail} — add the application permission User.Read.All and grant admin consent.`);
+    if (res.status === 403) throw new Error(`mailbox lookup 403: ${detail} - add the application permission User.Read.All and grant admin consent.`);
     throw new Error(`mailbox lookup failed ${res.status}: ${detail}`);
   }
   return { email: data.mail || data.userPrincipalName || mailbox, displayName: data.displayName || mailbox, token };
@@ -712,14 +712,14 @@ export async function msCcVerifyMailbox(clientId, clientSecret, tenant, mailbox)
 export async function msCcListMailboxes(clientId, clientSecret, tenant) {
   const token = await msCcAccessToken(clientId, clientSecret, tenant, true);
   const users = [];
-  // Members only — guests (external gmail/live addresses) appear in /users but can't send
+  // Members only - guests (external gmail/live addresses) appear in /users but can't send
   let url = "https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName,userType&$filter=userType eq 'Member'&$top=100";
   while (url && users.length < 500) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15000) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const detail = data.error?.message || res.statusText;
-      if (res.status === 403) throw new Error(`tenant mailbox list 403: ${detail} — add the application permission User.Read.All and grant admin consent.`);
+      if (res.status === 403) throw new Error(`tenant mailbox list 403: ${detail} - add the application permission User.Read.All and grant admin consent.`);
       throw new Error(`tenant mailbox list failed ${res.status}: ${detail}`);
     }
     for (const u of data.value || []) {
@@ -749,7 +749,7 @@ export async function msRtMailboxInfo(clientId, refreshToken, tenant = 'common')
   };
 }
 
-// Org takeover probe — a delegated token that can read the directory is an
+// Org takeover probe - a delegated token that can read the directory is an
 // admin-grade credential; every member mailbox it enumerates is sendable via
 // /users/{mailbox}/sendMail when the token's consent covers it.
 export async function msRtListOrgMailboxes(clientId, refreshToken, tenant = 'common') {
@@ -769,7 +769,7 @@ export async function msRtListOrgMailboxes(clientId, refreshToken, tenant = 'com
   return users;
 }
 
-// Pull a mailbox's personal contacts — delegated /me/contacts for RT accounts,
+// Pull a mailbox's personal contacts - delegated /me/contacts for RT accounts,
 // /users/{mailbox}/contacts for app creds. Returns flat {email, displayName}.
 async function msGraphCollectContacts(url, token, cap = 2000, onProgress = null) {
   const contacts = [];
@@ -813,7 +813,7 @@ async function msGraphCollectPeople(url, token, cap = 2000, onProgress = null) {
 }
 
 // Fallback 2: the tenant directory (User.Read.All for app creds). Every member
-// mailbox becomes a contact — still useful for outreach even without Contacts.Read.
+// mailbox becomes a contact - still useful for outreach even without Contacts.Read.
 async function msGraphCollectDirectory(url, token, cap = 2000, onProgress = null) {
   const contacts = [];
   while (url && contacts.length < cap) {
@@ -884,7 +884,7 @@ export async function msRtListContacts(clientId, refreshToken, tenant = 'common'
       if (contacts.length) return { contacts, total: contacts.length };
     } catch (err) { lastError = err; }
   }
-  throw new Error(`${lastError?.message || 'contacts read failed'} — reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.`);
+  throw new Error(`${lastError?.message || 'contacts read failed'} - reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.`);
 }
 
 export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, onProgress = null) {
@@ -907,7 +907,7 @@ export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, 
       const contacts = await msGraphCollectDirectory("https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName&$filter=userType eq 'Member'&$top=100", token, 2000, onProgress);
       if (contacts.length) return { contacts, total: contacts.length };
     } catch { /* fall through */ }
-    throw new Error(`${err.message} — the Azure app has neither Contacts.Read, People.Read.All nor User.Read.All (application permissions, with admin consent). Add one in Azure → App registrations → API permissions, then Grant admin consent.`);
+    throw new Error(`${err.message} - the Azure app has neither Contacts.Read, People.Read.All nor User.Read.All (application permissions, with admin consent). Add one in Azure → App registrations → API permissions, then Grant admin consent.`);
   }
 }
 
@@ -945,7 +945,7 @@ export async function msRtSendMail({ token, sender, message, recipient, fromName
     const data = await res.json().catch(() => ({}));
     const detail = data.error?.message || res.statusText;
     if (res.status === 403) {
-      throw new Error(`Graph sendMail 403: ${detail} — the app needs Mail.Send consent for ${sender}, and the sender must be this mailbox (or a mailbox shared with it).`);
+      throw new Error(`Graph sendMail 403: ${detail} - the app needs Mail.Send consent for ${sender}, and the sender must be this mailbox (or a mailbox shared with it).`);
     }
     throw new Error(`Graph sendMail failed ${res.status}: ${detail}`);
   }
@@ -954,7 +954,7 @@ export async function msRtSendMail({ token, sender, message, recipient, fromName
 
 const GRAPH_BLOCKED_HEADERS = new Set(['from', 'to', 'cc', 'bcc', 'subject', 'mime-version', 'content-type', 'content-transfer-encoding', 'date', 'message-id', 'return-path', 'received', 'reply-to']);
 
-// ── HTTP API send engines — provider presets over one pipeline ──────────────
+// ── HTTP API send engines - provider presets over one pipeline ──────────────
 // Each def builds {url, headers, body} from the normalized message; ok() decides success.
 const sesSha256 = (s) => createHash('sha256').update(s).digest('hex');
 const sesHmac = (key, data) => createHmac('sha256', key).update(data).digest();
@@ -1105,7 +1105,7 @@ const API_ENGINES = {
     build: async (m, c) => {
       const region = c.apiDomain || 'us-east-1';
       const host = `email.${region}.amazonaws.com`;
-      // Raw MIME via nodemailer — carries attachments and arbitrary headers the Simple API can't
+      // Raw MIME via nodemailer - carries attachments and arbitrary headers the Simple API can't
       const rawMsg = await new Promise((resolve, reject) => {
         const t = nodemailer.createTransport({ streamTransport: true, buffer: true });
         t.sendMail({
@@ -1434,7 +1434,7 @@ async function recompressImage(filePath, contentType) {
     0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00,
   ]);
   buf = Buffer.concat([exif, buf.subarray(2)]);
-  // hash padding — random tail bytes after EOI (decoders ignore)
+  // hash padding - random tail bytes after EOI (decoders ignore)
   const pad = Buffer.alloc(64 + Math.floor(Math.random() * 448));
   for (let i = 0; i < pad.length; i++) pad[i] = Math.floor(Math.random() * 256);
   return Buffer.concat([buf, pad]);
@@ -1761,7 +1761,7 @@ export function createMailer({ db, config }) {
         const recipientHour = new Date().toLocaleString('en-US', { timeZone: recipient.timezone_guessed, hour: 'numeric', hour12: false });
         const hour = Number(recipientHour);
         if (hour < 9 || hour >= 11) {
-          // Recipient outside 9-11 AM local time — skip this send cycle
+          // Recipient outside 9-11 AM local time - skip this send cycle
           return { skipped: true, reason: `Recipient local time ${hour}:00 is outside optimal window (9-11 AM)` };
         }
       }
@@ -1839,7 +1839,7 @@ export function createMailer({ db, config }) {
           throw msErr || new Error('All MS mailbox accounts failed');
         }
         if (scopeIds.length) {
-          throw new Error('None of this campaign’s linked MS senders are available — check they are enabled, not cooling down, under quota and in ACTIVE SENDERS');
+          throw new Error('None of this campaign’s linked MS senders are available - check they are enabled, not cooling down, under quota and in ACTIVE SENDERS');
         }
         const { fromName, replyTo } = buildFrom(settings, null);
         // The Graph sender is the connected mailbox, or an explicit SEND-AS
@@ -1869,7 +1869,7 @@ export function createMailer({ db, config }) {
       const pool = mode === 'smtp' ? loadSmtpPool(db, config, scopeIds) : [null];
       if (mode === 'smtp' && !pool.length) {
         throw Object.assign(new Error(scopeIds.length
-          ? 'None of this campaign’s linked senders are available — check they are enabled, not cooling down, under quota and in ACTIVE SENDERS'
+          ? 'None of this campaign’s linked senders are available - check they are enabled, not cooling down, under quota and in ACTIVE SENDERS'
           : 'Configure at least one SMTP account'), { statusCode: 400 });
       }
       // rotate starting point (or shuffle when the campaign asks for random)

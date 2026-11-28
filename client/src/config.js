@@ -37,9 +37,9 @@ const emptySettings = {
 const INTRO_STEPS = [
   { title: 'Welcome to Rubicon Email Suite', desc: 'A self-hosted email suite with SMTP pools, direct-MX delivery, OAuth engines (Graph/Gmail API), anti-fingerprint tooling and live preview. This walkthrough takes 30 seconds.', tab: 'compose' },
   { title: '1 · Configure a send engine', desc: 'Open SETTINGS and pick a mode: SMTP (authenticated provider or account pool), DIRECT MX, RELAY/PROXY, GRAPH API, GMAIL API or HTTP API (SendGrid/SES/Mailgun+). The SMTP tab has presets for 19 providers and a credential guide.', tab: 'delivery' },
-  { title: '2 · Import your list', desc: 'RECIPIENTS tab — paste CSV (email, first_name, last_name, company), confirm consent, import. VERIFY DNS checks MX/disposable/role addresses; SORT BY PROVIDER tags each mailbox.', tab: 'recipients' },
-  { title: '3 · Compose the letter', desc: 'COMPOSE tab — subject, preheader, placeholders (++rbc_*++), three body modes plus a block editor, attachments, and a live preview streaming on the right with desktop/mobile toggle.', tab: 'compose' },
-  { title: '4 · Delivery options', desc: 'SETTINGS tab — spoofed sender identity, DKIM signing, tracking pixel/click wrap, parallel sends (beast mode), HTML randomize, spam-word bypass, base64 subject, auto-attach formats.', tab: 'delivery' },
+  { title: '2 · Import your list', desc: 'RECIPIENTS tab - paste CSV (email, first_name, last_name, company), confirm consent, import. VERIFY DNS checks MX/disposable/role addresses; SORT BY PROVIDER tags each mailbox.', tab: 'recipients' },
+  { title: '3 · Compose the letter', desc: 'COMPOSE tab - subject, preheader, placeholders (++rbc_*++), three body modes plus a block editor, attachments, and a live preview streaming on the right with desktop/mobile toggle.', tab: 'compose' },
+  { title: '4 · Delivery options', desc: 'SETTINGS tab - spoofed sender identity, DKIM signing, tracking pixel/click wrap, parallel sends (beast mode), HTML randomize, spam-word bypass, base64 subject, auto-attach formats.', tab: 'delivery' },
   { title: '5 · Send & monitor', desc: 'SEND NOW or schedule a campaign. The queue throttles per your rate settings, retries failures, and the history table shows live sent/failed/queued counts with CSV export.', tab: 'send' },
 ];
 
@@ -246,7 +246,7 @@ const BLOCK_TYPES = [
   { id: 'image', label: 'IMAGE', icon: 'I' },
   { id: 'text', label: 'TEXT', icon: 'T' },
   { id: 'button', label: 'BUTTON', icon: 'B' },
-  { id: 'divider', label: 'DIVIDER', icon: '—' },
+  { id: 'divider', label: 'DIVIDER', icon: '-' },
   { id: 'social', label: 'SOCIAL', icon: 'S' },
   { id: 'footer', label: 'FOOTER', icon: 'F' },
 ];

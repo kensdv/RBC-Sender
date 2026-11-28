@@ -361,7 +361,7 @@ code {
   transition: none;
 }
 .paste-area:focus { border-color: var(--green); box-shadow: 0 0 12px rgba(197,139,118,0.1); }
-.paste-area:empty::before { content: '> paste email content here — images, fonts, links preserved...'; color: var(--txt-dim); font-style: italic; }
+.paste-area:empty::before { content: '> paste email content here - images, fonts, links preserved...'; color: var(--txt-dim); font-style: italic; }
 .paste-area img { max-width: 100% !important; height: auto !important; }
 .paste-area a { color: var(--cyan); }
 .paste-area, .paste-area * { max-width: 100% !important; box-sizing: border-box; }
@@ -1350,7 +1350,7 @@ code {
 }
 :root[data-theme='obsidian'] .upd-side-card { background: rgba(232, 161, 58, 0.08); border-color: #e8a13a; }
 
-/* ── Rubicon AI mascot — dancing alien droid ── */
+/* ── Rubicon AI mascot - dancing alien droid ── */
 .rbc-mascot { display: inline-block; vertical-align: middle; overflow: visible;
   animation: ms-bounce 1.8s cubic-bezier(.36,0,.64,1) infinite; }
 @keyframes ms-bounce {
@@ -1557,7 +1557,7 @@ code {
 .sorter-bucket-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; letter-spacing: 1.2px; color: var(--green); }
 .sorter-bucket-list { margin: 0; padding: 10px 12px; font-size: 12px; line-height: 1.7; color: var(--dim); max-height: 240px; overflow-y: auto; white-space: pre-wrap; word-break: break-all; }
 
-/* Keyboard focus — visible ring on every interactive element */
+/* Keyboard focus - visible ring on every interactive element */
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px; }
 details.help-sec summary:focus-visible { outline-offset: 4px; }
 
@@ -1582,7 +1582,7 @@ details.help-sec[open] summary::before { content: 'v '; }
 .help-table { font-size: 12px; }
 .help-table td { vertical-align: top; }
 
-/* Inline editable cells — recipients table */
+/* Inline editable cells - recipients table */
 .cell-edit { background: transparent; border: 1px solid transparent; color: var(--txt); font-family: inherit; font-size: 12px; width: 100%; padding: 3px 6px; border-radius: 3px; min-width: 90px; }
 .cell-edit:hover { border-color: var(--line); }
 .cell-edit:focus { border-color: var(--green); background: rgba(197, 139, 118, 0.05); outline: none; }
@@ -1699,7 +1699,7 @@ details.help-sec[open] summary::before { content: 'v '; }
 :root[data-theme='obsidian'] .loading { text-shadow: none; }
 :root[data-theme='obsidian'] .theme-toggle { color: var(--yellow) !important; }
 
-/* ── CAMPAIGN SETUP — pre-flight deck ── */
+/* ── CAMPAIGN SETUP - pre-flight deck ── */
 .setup-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .setup-step {
   display: grid; grid-template-columns: 28px minmax(0, 1fr) auto;
@@ -1929,7 +1929,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .dash-mode-pill { font-size: 10px; }
 }
 /* ═══════════════════════════════════════════════════════════════
-   UI 2.0 — calm modern workspace
+   UI 2.0 - calm modern workspace
    Softer slate panels, emerald accent, Inter type, rounded controls,
    Lucide icons. No terminal brackets, no neon glow.
    ═══════════════════════════════════════════════════════════════ */
@@ -2175,7 +2175,7 @@ body {
 .dash-health .dim { margin-left: auto; }
 
 /* ═══════════════════════════════════════════════════════════════
-   LIGHT THEME — warm paper, deep olive, bright green
+   LIGHT THEME - warm paper, deep olive, bright green
    Default theme. Inspired by the Infra email dashboard palette:
    #F9F9F8 / #0A1507 / #AAAD9A / #3C561A / #D2C098 / #3EB221
    ═══════════════════════════════════════════════════════════════ */
@@ -2442,7 +2442,7 @@ body {
 :root[data-theme='light'] .btn-ms:hover:not(:disabled) { background: #e6f2fc; border-color: #1d6fb8; }
 
 /* ═══════════════════════════════════════════════════════════════
-   PALETTE V2 — warm clay accent, ink buttons, green only for status
+   PALETTE V2 - warm clay accent, ink buttons, green only for status
    ═══════════════════════════════════════════════════════════════ */
 :root[data-theme='light'] {
   --green: #a06659;
@@ -2497,7 +2497,7 @@ body {
 :root[data-theme='light'] .ops-head { color: #8a5a3f; }
 :root[data-theme='light'] .chat-h { color: #7a4433; }
 
-/* Console — light surface in light mode, no dark terminal */
+/* Console - light surface in light mode, no dark terminal */
 :root[data-theme='light'] .console {
   background: #fbfaf7;
   border-color: #e5e2d9;
@@ -2520,7 +2520,7 @@ body {
 :root[data-theme='light'] .code-ta { background: #fbfaf7; color: #2b3325; }
 :root[data-theme='light'] .help-pre { color: #2b3325; }
 
-/* Dark theme — same warm accent family */
+/* Dark theme - same warm accent family */
 :root[data-theme='obsidian'] {
   --green: #d8b184;
   --green2: #e8cba3;
@@ -2756,7 +2756,7 @@ body {
 .contact-status.bad { background: #fbe9e7; color: #a02a1f; }
 .contact-company { display: block; padding: 1px 6px 0; font-size: 11px; color: #9a9e91; }
 
-/* Contact editor — a card above the table, one contact at a time */
+/* Contact editor - a card above the table, one contact at a time */
 .contact-editor { display: flex; flex-direction: column; gap: 12px; margin: 0 0 12px; padding: 14px 16px; background: #fbf7f0; border: 1px solid #e6ddd0; border-radius: 10px; }
 .contact-editor-head { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #2b1c13; }
 .contact-editor-head .contact-status { margin-left: 2px; }
@@ -2869,7 +2869,7 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   READABILITY PASS — explicit light-surface type, no blur or glow
+   READABILITY PASS - explicit light-surface type, no blur or glow
    Every screen sits on a white/paper surface. Text is dark, sharp
    and never inherits the old dark-theme glow.
    ═══════════════════════════════════════════════════════════════ */
@@ -2907,7 +2907,7 @@ body {
 :root[data-theme='light'] .topbar { background: #fbfaf7; }
 :root[data-theme='light'] .topbar { border-bottom: 1px solid var(--border); }
 
-/* Strong secondary text on white — nothing below 4.5:1 */
+/* Strong secondary text on white - nothing below 4.5:1 */
 :root[data-theme='light'] .dim,
 :root[data-theme='light'] .stat-lbl,
 :root[data-theme='light'] .kpi-lbl,
@@ -2961,7 +2961,7 @@ body {
   .setup-actions { grid-column: 2; justify-content: flex-start; }
 }
 
-/* First-run walkthrough — warm white card, same type as the rest */
+/* First-run walkthrough - warm white card, same type as the rest */
 :root[data-theme='light'] .intro-overlay {
   background: rgba(18, 22, 15, 0.42);
   backdrop-filter: none;
@@ -3136,7 +3136,7 @@ body {
 
 
 /* ══════════════════════════════════════════════════════════════════════════
-   ONE POPUP PALETTE — every overlay, dialog, drawer and toast uses the same
+   ONE POPUP PALETTE - every overlay, dialog, drawer and toast uses the same
    warm paper + clay/ink gradient as the rest of the suite. This block is last
    on purpose so it wins over the old hardcoded dark popup skins.
    ══════════════════════════════════════════════════════════════════════════ */
@@ -3397,7 +3397,7 @@ body {
 
 
 /* ══════════════════════════════════════════════════════════════════════════
-   Visual editor 2 — Thunderbird-style message wireframe + real HTML canvas.
+   Visual editor 2 - Thunderbird-style message wireframe + real HTML canvas.
    ══════════════════════════════════════════════════════════════════════════ */
 .ve2 {
   border: 1px solid #e6d3c8;

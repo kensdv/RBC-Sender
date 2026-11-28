@@ -1,4 +1,4 @@
-# PDFDropper Pro — REA notes (reference only)
+# PDFDropper Pro - REA notes (reference only)
 
 Source: `C:\Users\USER\Downloads\Telegram Desktop\PDFDropper Pro.exe` (163 MB, PyInstaller onefile, Python 3.13). The native file was not modified. Extracted resources live under `%TEMP%\opencode\pdfdropper-fast\`.
 

@@ -128,12 +128,12 @@ export function createWorker({ db, mailer, logger = console, emit = () => {} }) 
       const recipientHour = new Date().toLocaleString('en-US', { timeZone: row.timezone_guessed, hour: 'numeric', hour12: false });
       const hour = Number(recipientHour);
       if (hour < 9 || hour >= 11) {
-        // Outside optimal window — requeue for next cycle
+        // Outside optimal window - requeue for next cycle
         db.prepare("UPDATE deliveries SET next_attempt_at = ? WHERE id = ?").run(new Date(Date.now() + 3600000).toISOString(), row.delivery_id);
         return;
       }
     }
-    // Per-provider pacing — each MX provider gets its own min gap between sends.
+    // Per-provider pacing - each MX provider gets its own min gap between sends.
     let provKey = '';
     try { provKey = (JSON.parse(row.custom_json || '{}').provider || '').toLowerCase(); } catch {}
     const provRate = provKey ? (ctx.providerRates || {})[provKey] : null;
@@ -248,7 +248,7 @@ export function createWorker({ db, mailer, logger = console, emit = () => {} }) 
     }
     const dropped = dead.map((a) => a.label || a.host || `account ${a.id}`);
     emit('info', {
-      message: `campaign #${cid} preflight — ${res.live}/${results.length} sender(s) live${dropped.length ? `; dropped ${dropped.join(', ')}` : ''}`,
+      message: `campaign #${cid} preflight - ${res.live}/${results.length} sender(s) live${dropped.length ? `; dropped ${dropped.join(', ')}` : ''}`,
     });
     let campaignFailed = false;
     if (!res.live) {
@@ -257,7 +257,7 @@ export function createWorker({ db, mailer, logger = console, emit = () => {} }) 
         .run(new Date().toISOString(), cid);
       emit('campaign_fail', {
         campaignId: cid, name: camp.name, subject: camp.subject,
-        error: 'No live SMTP senders after preflight — dead accounts were dropped',
+        error: 'No live SMTP senders after preflight - dead accounts were dropped',
       });
     }
     return { live: res.live, total: results.length, results, dropped, campaignFailed };
@@ -322,28 +322,28 @@ export function createWorker({ db, mailer, logger = console, emit = () => {} }) 
     return `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   }
 
-  // why queued deliveries aren't moving right now — null when the worker is ready to send
+  // why queued deliveries aren't moving right now - null when the worker is ready to send
   function diagnose() {
     const ctx = getSettings();
     if (!withinSchedule(ctx)) {
       const days = ctx.sendDays.length ? ctx.sendDays.map((d) => ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d - 1] || d).join('/') : 'daily';
-      return `paused — outside send window (${days} ${fmtMin(ctx.sendFromMin)}–${fmtMin(ctx.sendToMin)} ${ctx.timezone})`;
+      return `paused - outside send window (${days} ${fmtMin(ctx.sendFromMin)}–${fmtMin(ctx.sendToMin)} ${ctx.timezone})`;
     }
     if (ctx.capsEnabled) {
       const hourAgo = new Date(Date.now() - 3600000).toISOString();
       const dayAgo = new Date(Date.now() - 86400000).toISOString();
       if (ctx.maxPerHour > 0) {
         const n = db.prepare("SELECT COUNT(*) AS c FROM deliveries WHERE status = 'sent' AND sent_at >= ?").get(hourAgo).c;
-        if (n >= ctx.maxPerHour) return `paused — hourly cap ${ctx.maxPerHour} reached`;
+        if (n >= ctx.maxPerHour) return `paused - hourly cap ${ctx.maxPerHour} reached`;
       }
       const dayCap = effectiveDailyCap(ctx);
       if (dayCap > 0) {
         const n = db.prepare("SELECT COUNT(*) AS c FROM deliveries WHERE status = 'sent' AND sent_at >= ?").get(dayAgo).c;
-        if (n >= dayCap) return `paused — daily cap ${dayCap} reached`;
+        if (n >= dayCap) return `paused - daily cap ${dayCap} reached`;
       }
     }
     const next = db.prepare("SELECT MIN(next_attempt_at) AS n FROM deliveries WHERE status = 'queued' AND next_attempt_at IS NOT NULL").get().n;
-    if (next && next > new Date().toISOString()) return `paused — retry backoff until ${new Date(next).toLocaleTimeString()}`;
+    if (next && next > new Date().toISOString()) return `paused - retry backoff until ${new Date(next).toLocaleTimeString()}`;
     return null;
   }
 
