@@ -490,7 +490,7 @@ async function graphDelegatedAccessToken(settings) {
     client_id: settings.engineClientId,
     refresh_token: settings.engineMsRefreshToken,
     grant_type: 'refresh_token',
-    scope: 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Contacts.Read offline_access',
+    scope: 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/People.Read https://graph.microsoft.com/User.Read offline_access',
   };
   if (settings.engineClientSecret) params.client_secret = settings.engineClientSecret;
   const res = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`, {
@@ -581,7 +581,7 @@ async function msRtRedeem(clientId, refreshToken, tenant) {
     client_id: clientId,
     refresh_token: refreshToken,
     grant_type: 'refresh_token',
-    scope: 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/User.Read offline_access',
+    scope: 'https://graph.microsoft.com/Mail.Send https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/Contacts.Read https://graph.microsoft.com/People.Read https://graph.microsoft.com/User.Read offline_access',
   };
   const post = () => fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenant || 'common')}/oauth2/v2.0/token`, {
     method: 'POST',
@@ -615,8 +615,9 @@ function msRtError(detail) {
   return new Error(`MS RT token failed: ${detail}`);
 }
 
-async function msRtAccessInfo(clientId, refreshToken, tenant = 'common') {
+async function msRtAccessInfo(clientId, refreshToken, tenant = 'common', force = false) {
   const key = `msrt:${clientId || 'probe'}:${createHash('sha256').update(refreshToken).digest('hex').slice(0, 16)}`;
+  if (force) delete tokenCache[key];
   if (tokenCache[key]?.exp > Date.now()) return tokenCache[key];
   const ids = (Array.isArray(clientId) ? clientId : [clientId]).filter(Boolean);
   const list = ids.length ? ids : MS_RT_PUBLIC_CLIENTS;
@@ -642,8 +643,8 @@ async function msRtAccessInfo(clientId, refreshToken, tenant = 'common') {
   throw msRtError(lastDetail);
 }
 
-async function msRtAccessToken(clientId, refreshToken, tenant = 'common') {
-  const info = await msRtAccessInfo(clientId, refreshToken, tenant);
+async function msRtAccessToken(clientId, refreshToken, tenant = 'common', force = false) {
+  const info = await msRtAccessInfo(clientId, refreshToken, tenant, force);
   return info.token;
 }
 
@@ -853,27 +854,37 @@ async function msGraphCollectCorrespondents(url, token, cap = 2000, onProgress =
   return contacts;
 }
 
-export async function msRtListContacts(clientId, refreshToken, tenant = 'common', onProgress = null) {
-  const token = await msRtAccessToken(clientId, refreshToken, tenant);
-  const base = 'https://graph.microsoft.com/v1.0/me/contacts';
-  const total = await msGraphContactCount(base, token);
-  try {
-    const contacts = await msGraphCollectContacts(`${base}?$select=displayName,emailAddresses&$top=200`, token, 2000, onProgress);
-    return { contacts, total };
-  } catch (err) {
-    if (!/\b403\b/.test(err.message)) throw err;
+export async function msRtListContacts(clientId, refreshToken, tenant = 'common', onProgress = null, mailbox = '') {
+  // Force a fresh token: a cached send-only token would 403 on contacts even
+  // when the refresh token already carries Mail.Read / Contacts.Read.
+  const token = await msRtAccessToken(clientId, refreshToken, tenant, true);
+  const meBase = 'https://graph.microsoft.com/v1.0/me';
+  const mailboxBase = mailbox ? `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}` : '';
+  // Shared mailboxes need /users/{mailbox}; fall back to /me when the token is
+  // the mailbox itself or the shared permission is missing.
+  const bases = [...new Set([mailboxBase, meBase].filter(Boolean))];
+  let lastError = null;
+  for (const base of bases) {
+    try {
+      const total = await msGraphContactCount(`${base}/contacts`, token);
+      const contacts = await msGraphCollectContacts(`${base}/contacts?$select=displayName,emailAddresses&$top=200`, token, 2000, onProgress);
+      return { contacts, total };
+    } catch (err) {
+      lastError = err;
+      if (!/\b(403|404)\b/.test(err.message)) throw err;
+    }
     // Delegated tokens often have Mail.Read/People.Read but not Contacts.Read.
     // Harvest what the consent does allow instead of failing the whole pull.
     try {
-      const contacts = await msGraphCollectPeople('https://graph.microsoft.com/v1.0/me/people?$select=displayName,scoredEmailAddresses&$top=200', token, 2000, onProgress);
+      const contacts = await msGraphCollectPeople(`${base}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, onProgress);
       if (contacts.length) return { contacts, total: contacts.length };
-    } catch { /* try messages */ }
+    } catch (err) { lastError = err; }
     try {
-      const contacts = await msGraphCollectCorrespondents('https://graph.microsoft.com/v1.0/me/messages?$select=from,toRecipients,ccRecipients&$top=200', token, 2000, onProgress);
+      const contacts = await msGraphCollectCorrespondents(`${base}/messages?$select=from,toRecipients,ccRecipients&$top=200`, token, 2000, onProgress);
       if (contacts.length) return { contacts, total: contacts.length };
-    } catch { /* fall through */ }
-    throw new Error(`${err.message} — reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.`);
+    } catch (err) { lastError = err; }
   }
+  throw new Error(`${lastError?.message || 'contacts read failed'} — reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.`);
 }
 
 export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, onProgress = null) {
@@ -1583,11 +1594,12 @@ export function createMailer({ db, config }) {
       fromEmail = smtp?.fromEmail || smtp?.username || '';
       replyTo = smtp?.replyTo || '';
     } else if (importedMailbox) {
-      // Graph mode: the connected mailbox is the transport, but the visible
-      // sender is the suite's SENDER IDENTITY (or DIRECT CONFIG). Fall back to
-      // the mailbox address only when no sender identity is configured.
+      // Graph mode: the From address is the connected mailbox. SENDER
+      // IDENTITY still controls the display name and Reply-To, but its FROM
+      // EMAIL is ignored because Graph can only send as a mailbox the token
+      // can access.
       fromName = pickRandom(settings.fromNames, settings.spoofFromName || settings.directFromName || smtp?.fromName || '');
-      fromEmail = settings.spoofFromEmail || settings.directFromEmail || smtp?.fromEmail || smtp?.username || '';
+      fromEmail = smtp?.username || smtp?.fromEmail || '';
       replyTo = settings.spoofReplyTo || settings.directReplyTo || smtp?.replyTo || '';
     } else {
       fromName = pickRandom(settings.fromNames, settings.directFromName);
@@ -1595,7 +1607,8 @@ export function createMailer({ db, config }) {
       replyTo = settings.directReplyTo;
     }
     if (settings.spoofFromName) fromName = settings.spoofFromName;
-    if (settings.spoofFromEmail) fromEmail = settings.spoofFromEmail;
+    // Graph sends as the mailbox; its From address is not spoofable.
+    if (settings.spoofFromEmail && !importedMailbox) fromEmail = settings.spoofFromEmail;
     if (settings.spoofReplyTo) replyTo = settings.spoofReplyTo;
     // Auto-drop Reply-To when it matches From ( Titan v3.5.0 behavior )
     if (replyTo && fromEmail && replyTo.toLowerCase() === fromEmail.toLowerCase()) replyTo = '';
@@ -1729,7 +1742,7 @@ export function createMailer({ db, config }) {
       const settings = loadSendSettings(db, config);
       return render({
         campaign,
-        recipient: { id: 0, email: 'preview@example.com', firstName: 'Alex', lastName: 'Morgan', company: 'Example Ltd', custom: {} },
+        recipient: { id: 0, email: 'preview@example.com', firstName: 'preview@example.com', lastName: '', company: 'Example Ltd', custom: {} },
         totalRecipients: 1,
         settings,
       });
@@ -1784,7 +1797,8 @@ export function createMailer({ db, config }) {
       // Imported MS mailbox (delegated RT or app creds) → Graph sendMail as that mailbox
       const sendViaMsAccount = async (acct) => {
         const { fromName, fromEmail, replyTo } = buildFrom(settings, acct);
-        const sender = fromEmail || acct.username;
+        // Graph sends as the mailbox itself; never use the spoofed From here.
+        const sender = acct.username || fromEmail;
         if (!sender) throw new Error(`MS mailbox #${acct.id}: no sender address`);
         const token = acct.authType === 'ms_cc'
           ? await msCcAccessToken(acct.msClientId, acct.msRt, acct.msTenant)
@@ -1827,11 +1841,15 @@ export function createMailer({ db, config }) {
         if (scopeIds.length) {
           throw new Error('None of this campaign’s linked MS senders are available — check they are enabled, not cooling down, under quota and in ACTIVE SENDERS');
         }
-        const { fromName, fromEmail, replyTo } = buildFrom(settings, null);
-        if (!fromEmail && !settings.engineSendAs) throw new Error('Configure a from/direct email for Graph engine');
+        const { fromName, replyTo } = buildFrom(settings, null);
+        // The Graph sender is the connected mailbox, or an explicit SEND-AS
+        // mailbox that has SendAs permission. SENDER IDENTITY's FROM EMAIL is
+        // ignored here; only the display name and Reply-To carry over.
+        const sender = settings.engineSendAs || settings.engineMsSendAs || '';
+        if (!sender) throw new Error('Graph engine needs a connected mailbox or a SEND-AS mailbox');
         return sendViaGraph({
-          settings, recipient, fromName, fromEmail, replyTo, attachments,
-          message: { ...message, extraHeaders: buildHeaders(fromEmail || settings.engineSendAs) },
+          settings, recipient, fromName, fromEmail: sender, replyTo, attachments,
+          message: { ...message, extraHeaders: buildHeaders(sender) },
         });
       }
       if (mode === 'gmail') {

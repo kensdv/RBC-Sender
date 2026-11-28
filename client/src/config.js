@@ -149,6 +149,7 @@ const PLACEHOLDER_GROUPS = [
     label: 'DATE / TIME', color: 'yellow',
     items: [
       { tag: '++rbc_date++', tip: 'Current date' },
+      { tag: '++rbc_year++', tip: 'Current year' },
       { tag: '++rbc_time++', tip: 'Current time' },
       { tag: '{{date}}', tip: 'Date (mustache)' },
       { tag: '{{time}}', tip: 'Time (mustache)' },

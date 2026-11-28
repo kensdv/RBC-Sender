@@ -899,7 +899,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
       client_id: clientId,
       response_type: 'code',
       redirect_uri: redirectUri,
-      scope: 'offline_access Mail.Send Contacts.Read',
+      scope: 'offline_access Mail.Send Mail.Read Contacts.Read People.Read User.Read',
       state,
       prompt: 'select_account',
     });
@@ -918,7 +918,7 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
       const tokRes = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(tenant)}/oauth2/v2.0/token`, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ code: String(code), client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code', scope: 'offline_access Mail.Send Contacts.Read' }),
+        body: new URLSearchParams({ code: String(code), client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri, grant_type: 'authorization_code', scope: 'offline_access Mail.Send Mail.Read Contacts.Read People.Read User.Read' }),
       });
       const tok = await tokRes.json().catch(() => ({}));
       if (!tokRes.ok) return back(`graph=error&msg=${encodeURIComponent(tok.error_description || tok.error || 'token exchange failed')}`);
@@ -2411,7 +2411,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
       setTimeout(() => extractJobs.delete(job.id), 30 * 60 * 1000);
       (row.auth_type === 'ms_cc'
         ? msCcListContacts(row.ms_client_id, secret, tenant, row.username, (n) => { job.fetched = n; })
-        : msRtListContacts(row.ms_client_id, secret, tenant, (n) => { job.fetched = n; })
+        : msRtListContacts(row.ms_client_id, secret, tenant, (n) => { job.fetched = n; }, row.username)
       ).then(({ contacts, total }) => {
         job.contacts = [...new Map(contacts.map((c) => [c.email, c])).values()];
         job.fetched = job.contacts.length;
@@ -2428,7 +2428,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
       const tenant = row.ms_tenant || 'common';
       const { contacts } = row.auth_type === 'ms_cc'
         ? await msCcListContacts(row.ms_client_id, secret, tenant, row.username)
-        : await msRtListContacts(row.ms_client_id, secret, tenant);
+        : await msRtListContacts(row.ms_client_id, secret, tenant, null, row.username);
       const unique = [...new Map(contacts.map((c) => [c.email, c])).values()];
       if (!unique.length) return { ok: true, imported: 0, merged: 0, list: '', note: 'mailbox has no contacts' };
       const listName = text(body.list || '', 'list', 80) || row.label || row.username;
@@ -3648,7 +3648,13 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
         // always wants upstream, data/ is untracked and untouched.
         try { runSilent('git pull --rebase --autostash'); }
         catch { runSilent('git checkout -- .'); runSilent('git pull --rebase'); }
-        runSilent(`${npmBin} install --include=dev --no-audit --no-fund`);
+        // A failed install must not skip the build. The existing node_modules
+        // are usually enough to rebuild the client, and a stale client/dist is
+        // worse than a dependency warning.
+        try { runSilent(`${npmBin} install --include=dev --no-audit --no-fund`); }
+        catch (e) {
+          log.push(`[update] npm install failed - building with existing modules: ${String(e.stderr || e.message).slice(0, 500)}`);
+        }
         runSilent(`${npmBin} run build`);
         log.push(`[update] OK ${new Date().toISOString()}`);
         save();

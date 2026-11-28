@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   LayoutDashboard, Send, Mail, Sparkles, Users, Filter, Server, Settings2,
   CalendarClock, AlertTriangle, BarChart3, HelpCircle,
@@ -119,30 +119,24 @@ function ChromosomeBackground() {
 }
 
 function RbcLogo({ size = 44 }) {
-  // Rubicon mark: crimson paper fold, navy spine, blue lower leg.
+  // Rubicon mark: an envelope with a live node. Email first, AI second.
+  const gid = useId().replace(/:/g, '');
+  const stroke = `url(#rbc-envelope-${gid})`;
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+    <svg className="rbc-logo" width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="rbcRed" x1="10" y1="4" x2="56" y2="40" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#D21B3C" />
-          <stop offset="0.55" stopColor="#A30F2E" />
-          <stop offset="1" stopColor="#6D0A23" />
-        </linearGradient>
-        <linearGradient id="rbcNavy" x1="12" y1="18" x2="54" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#102A5E" />
-          <stop offset="0.55" stopColor="#0B1B42" />
-          <stop offset="1" stopColor="#071129" />
-        </linearGradient>
-        <linearGradient id="rbcBlue" x1="24" y1="40" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#2A63C7" />
-          <stop offset="1" stopColor="#12356F" />
+        <linearGradient id={`rbc-envelope-${gid}`} x1="10" y1="12" x2="54" y2="52" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#3EE07A" />
+          <stop offset="0.6" stopColor="#12B8DC" />
+          <stop offset="1" stopColor="#0A4F6B" />
         </linearGradient>
       </defs>
-      <path d="M10 6h27c14 0 22 8 20 19-2 9-10 14-20 14h-1l19 19H42L27 41h-3v17H10V6Z" fill="url(#rbcNavy)" />
-      <path d="M10 6h27c14 0 22 8 20 19-2 9-10 14-20 14H24V22L10 6Z" fill="url(#rbcRed)" />
-      <path d="M10 6 37 32H24V18L10 6Z" fill="#FFF8F2" opacity=".96" />
-      <path d="M24 41h14l16 17H38L24 41Z" fill="url(#rbcBlue)" />
-      <path d="M10 6h13v13L10 6Z" fill="#FFF8F2" opacity=".55" />
+      <rect className="rbc-logo-tile" x="2" y="2" width="60" height="60" rx="16" fill="#FFFFFF" />
+      <rect className="rbc-logo-ring" x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="#DDE7DF" strokeWidth="1.5" />
+      <rect x="12" y="18" width="40" height="28" rx="6" stroke={stroke} strokeWidth="3.2" />
+      <path d="M13.5 21.5 32 35l18.5-13.5" stroke={stroke} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="47" cy="17" r="5" fill="#0B1F2A" />
+      <circle cx="47" cy="17" r="2.2" fill="#3EE07A" />
     </svg>
   );
 }
