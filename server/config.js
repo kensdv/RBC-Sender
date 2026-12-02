@@ -36,5 +36,15 @@ export function loadConfig() {
     unsubscribeSecret: deriveSecret(credentialKey, 'unsubscribe-tokens'),
     webhookToken: process.env.WEBHOOK_TOKEN || '',
     databasePath: process.env.DATABASE_PATH === ':memory:' ? ':memory:' : resolve(process.env.DATABASE_PATH || './data/mailer.db'),
+    portalDatabasePath: resolve(process.env.PORTAL_DATABASE_PATH || './data/portal.db'),
+    tenantsPath: resolve(process.env.TENANTS_PATH || './data/tenants'),
+    btcpayUrl: (process.env.BTCPAY_URL || '').replace(/\/$/, ''),
+    btcpayStoreId: process.env.BTCPAY_STORE_ID || '',
+    btcpayApiKey: process.env.BTCPAY_API_KEY || '',
+    btcpayWebhookSecret: process.env.BTCPAY_WEBHOOK_SECRET || '',
+    googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+    googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    telegramBotToken: process.env.TELEGRAM_BOT_TOKEN || '',
+    telegramBotUsername: (process.env.TELEGRAM_BOT_USERNAME || '').replace(/^@/, ''),
   };
 }

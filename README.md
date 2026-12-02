@@ -46,8 +46,31 @@ Edit `.env`:
 | `DASHBOARD_TOKEN` | Bearer token for the API/UI login — **set a long random value** |
 | `CREDENTIAL_KEY` | Encryption key for stored secrets (SMTP passwords, OAuth tokens, DKIM keys). **Set a long random value and keep it safe — changing it makes stored secrets unreadable** |
 | `WEBHOOK_TOKEN` | Token for the inbound bounce webhook |
-| `DATABASE_PATH` | SQLite file location (default `./data/mailer.db`) |
+| `DATABASE_PATH` | SQLite file location for the owner workspace (default `./data/mailer.db`) |
+| `PORTAL_DATABASE_PATH` | Accounts, sessions, orders and licenses (default `./data/portal.db`) |
+| `TENANTS_PATH` | One folder per customer workspace (default `./data/tenants`) |
+| `BTCPAY_URL` | BTCPay Server base URL, for example `https://pay.example.com` |
+| `BTCPAY_STORE_ID` | Store ID from BTCPay Server |
+| `BTCPAY_API_KEY` | Greenfield API key with invoice create/view permission |
+| `BTCPAY_WEBHOOK_SECRET` | Webhook secret from the BTCPay store |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth client for customer login |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_USERNAME` | Bot for the Telegram login widget |
 | `PUBLIC_BASE_URL` | Public URL of this server — **required for tracking pixels/links to work for real recipients** |
+
+### Self-serve checkout
+
+When the portal variables are present, `/` becomes a customer portal:
+
+1. A visitor signs in with Google or Telegram, or pastes an existing license.
+2. They pick a plan. The server creates a BTCPay invoice and redirects to checkout.
+3. The BTCPay webhook marks the order paid and generates a license.
+4. The portal shows the license in a copyable popup and opens that customer's empty workspace.
+
+Each customer gets `data/tenants/<user id>/mailer.db`. The owner workspace stays in `DATABASE_PATH` and is still opened with `DASHBOARD_TOKEN`.
+
+- BTCPay webhook URL: `PUBLIC_BASE_URL/api/public/btcpay/webhook` (enable `InvoiceSettled` and `InvoiceProcessing`)
+- Google redirect URL: `PUBLIC_BASE_URL/api/auth/google/callback`
+- Telegram widget redirect: `PUBLIC_BASE_URL/api/auth/telegram/callback`
 
 Generate secrets:
 

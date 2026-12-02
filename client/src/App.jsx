@@ -13,6 +13,7 @@ import Pager from './components/Pager.jsx';
 import VisualEditor from './components/VisualEditor.jsx';
 import LiveConsole, { eventLine } from './components/LiveConsole.jsx';
 import ChatText from './components/ChatText.jsx';
+import Portal from './Portal.jsx';
 
 // Standard scan footer used on letters and generated PDFs.
 const SCAN_DISCLAIMER = 'This email has been scanned for spam and viruses. Click here to report this email as spam.';
@@ -162,9 +163,19 @@ function TestEmailField({ value, onChange, saved = [], className = 'w-input', pl
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem('mailerToken') || '');
-  const [loginToken, setLoginToken] = useState('');
+  const [token, setToken] = useState(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('token') || '';
+    if (fromUrl) sessionStorage.setItem('mailerToken', fromUrl);
+    return fromUrl || sessionStorage.getItem('mailerToken') || '';
+  });
   const [state, setState] = useState(null);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('token')) {
+      url.searchParams.delete('token');
+      window.history.replaceState({}, '', url);
+    }
+  }, []);
   const [netInfo, setNetInfo] = useState(null);
   const [netInfoLoading, setNetInfoLoading] = useState(false);
   const [ipRevealed, setIpRevealed] = useState(false);
@@ -1126,13 +1137,12 @@ export default function App() {
     }
   }
 
-  function login(e) {
-    e.preventDefault();
-    sessionStorage.setItem('mailerToken', loginToken);
-    setToken(loginToken);
+  function logout() {
+    sessionStorage.removeItem('mailerToken');
+    setToken('');
+    setState(null);
+    window.location.href = '/api/auth/logout';
   }
-
-  function logout() { sessionStorage.removeItem('mailerToken'); setToken(''); setState(null); }
   function updateDraft(k, v) { setDraft((c) => ({ ...c, [k]: v })); }
   function updateSettings(k, v) { setSettings((c) => ({ ...c, [k]: v })); }
 
@@ -1374,29 +1384,12 @@ export default function App() {
     }
   })();
 
-  // -- LOGIN --
+  // -- PORTAL / LOGIN --
   if (!token) {
-    return (
-      <>
-      <ChromosomeBackground />
-      <div className="login-wrap">
-        <div className="login-box">
-          <div className="login-brand">
-            <RbcLogo size={72} />
-            <div className="login-wordmark">RUBICON<span>EMAIL SUITE</span></div>
-          </div>
-          <p className="login-sub">YOUR WORKSPACE, ONE CODE AWAY</p>
-          <form onSubmit={login} className="login-form">
-            <label className="field-label">ACCESS CODE</label>
-            <input className="w-input" type="password" value={loginToken} onChange={(e) => setLoginToken(e.target.value)} required autoFocus placeholder="Paste your access code" />
-            <button className="btn-primary" type="submit">Open workspace</button>
-          </form>
-          {notice && <p className="login-err">ERROR {notice}</p>}
-          <p className="login-made">made by @fuckmonad</p>
-        </div>
-      </div>
-      </>
-    );
+    return <Portal onToken={(next) => {
+      sessionStorage.setItem('mailerToken', next);
+      setToken(next);
+    }} />;
   }
 
   const sendMode = settings.sendMode || 'smtp';

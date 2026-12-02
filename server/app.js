@@ -574,19 +574,44 @@ function reportSpamPage(message, action = '') {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Report spam</title><style>body{font:16px system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:12vh auto;padding:28px;background:#faf6f0;color:#2b1c13}main{background:#fffdfa;border:1px solid #e6d3c8;border-radius:14px;padding:28px;box-shadow:0 18px 50px rgba(43,28,19,.08)}h1{font-size:22px;margin:0 0 10px;color:#7a4433}p{line-height:1.6;color:#4f473b}button{background:#a06659;color:#fffdfa;border:0;border-radius:8px;padding:12px 20px;font-weight:700;cursor:pointer}button:hover{background:#8a5548}</style></head><body><main><h1>Report spam</h1><p>${escapeHtml(message)}</p>${action ? `<form method="post" action="${escapeHtml(action)}"><button type="submit">Report as spam</button></form>` : ''}</main></body></html>`;
 }
 
-export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
+export async function createApp({ db, config, mailer, worker, emit: emitFn, portal = null, tenants = null }) {
   const emit = emitFn || createEmitter({ db, config });
   const app = Fastify({ logger: process.env.NODE_ENV !== 'test', bodyLimit: 4 * 1024 * 1024 });
+  // Keep the raw body for BTCPay webhook signatures, and still parse JSON for
+  // every other route.
+  app.removeContentTypeParser('application/json');
+  app.addContentTypeParser('application/json', { parseAs: 'buffer' }, (request, body, done) => {
+    request.rawBody = body;
+    try { done(null, body.length ? JSON.parse(body.toString('utf8')) : {}); } catch (error) { done(error); }
+  });
   app.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (request, body, done) => {
     try { done(null, Object.fromEntries(new URLSearchParams(body))); } catch (error) { done(error); }
   });
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?', 1)[0];
-    const publicPath = path === '/api/health' || path === '/api/version' || path === '/api/unsubscribe' || path === '/api/report-spam' || path === '/api/webhooks/bounce' || path === '/api/engine/gmail/callback' || path === '/api/engine/graph/callback' || path === '/api/go' || path.startsWith('/api/track/');
+    const publicPath = path === '/api/health' || path === '/api/version' || path === '/api/unsubscribe' || path === '/api/report-spam' || path === '/api/webhooks/bounce' || path === '/api/engine/gmail/callback' || path === '/api/engine/graph/callback' || path === '/api/go' || path.startsWith('/api/track/') || path.startsWith('/api/public/') || path.startsWith('/api/auth/');
     if (path.startsWith('/api/') && !publicPath) {
       const authorization = request.headers.authorization || '';
       const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-      if (!tokensEqual(token, config.dashboardToken)) return reply.code(401).send({ error: 'Unauthorized' });
+      if (portal && tenants) {
+        let user = null;
+        if (token && !tokensEqual(token, config.dashboardToken)) {
+          user = portal.userFromLicense(token);
+          if (user && !portal.licenseActive(portal.licenseForUser(user.id))) {
+            return reply.code(402).send({ error: 'License expired' });
+          }
+        }
+        if (!user) user = portal.sessionUser(request);
+        if (!user && !tokensEqual(token, config.dashboardToken)) {
+          return reply.code(401).send({ error: 'Unauthorized' });
+        }
+        if (user) {
+          tenants.enter(tenants.ensure(user.id));
+          request.rbcUser = user;
+        }
+      } else if (!tokensEqual(token, config.dashboardToken)) {
+        return reply.code(401).send({ error: 'Unauthorized' });
+      }
     }
   });
   app.addHook('onSend', async (request, reply) => {
@@ -597,6 +622,8 @@ export async function createApp({ db, config, mailer, worker, emit: emitFn }) {
       'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
     });
   });
+
+  if (portal) portal.register(app);
 
   app.get('/api/health', async () => ({ ok: true }));
 
