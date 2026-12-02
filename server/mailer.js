@@ -769,22 +769,65 @@ export async function msRtListOrgMailboxes(clientId, refreshToken, tenant = 'com
   return users;
 }
 
+// Split a Graph display name into first/last when the source (people,
+// correspondents, directory) has no givenName/surname fields.
+function splitDisplayName(displayName) {
+  const name = String(displayName || '').trim();
+  if (!name) return { firstName: '', lastName: '' };
+  if (name.includes(',')) {
+    const [last, first] = name.split(',', 2);
+    return { firstName: String(first || '').trim(), lastName: String(last || '').trim() };
+  }
+  const parts = name.split(/\s+/).filter(Boolean);
+  return { firstName: parts.shift() || '', lastName: parts.join(' ') };
+}
+
+// Keep the richest record per address: later sources can fill blanks but must
+// not wipe a real first/last/company that an earlier source supplied.
+function addContact(map, contact) {
+  const email = String(contact.email || '').toLowerCase().trim();
+  if (!email.includes('@')) return;
+  const prev = map.get(email);
+  if (!prev) {
+    map.set(email, { ...contact, email });
+    return;
+  }
+  for (const key of ['displayName', 'firstName', 'lastName', 'company']) {
+    if (!prev[key] && contact[key]) prev[key] = contact[key];
+  }
+}
+
 // Pull a mailbox's personal contacts - delegated /me/contacts for RT accounts,
-// /users/{mailbox}/contacts for app creds. Returns flat {email, displayName}.
+// /users/{mailbox}/contacts for app creds. Returns {email, displayName,
+// firstName, lastName, company} so names survive the import.
 async function msGraphCollectContacts(url, token, cap = 2000, onProgress = null) {
-  const contacts = [];
-  while (url && contacts.length < cap) {
+  const contacts = new Map();
+  while (url && contacts.size < cap) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`contacts read failed ${res.status}: ${data.error?.message || res.statusText}`);
     for (const c of data.value || []) {
-      const addr = (c.emailAddresses || []).find((a) => (a.address || '').includes('@'));
-      if (addr) contacts.push({ email: addr.address.toLowerCase(), displayName: c.displayName || addr.name || '' });
+      const displayName = String(c.displayName || '').trim();
+      const fallback = splitDisplayName(displayName);
+      const firstName = String(c.givenName || '').trim() || fallback.firstName;
+      const lastName = String(c.surname || '').trim() || fallback.lastName;
+      const company = String(c.companyName || '').trim();
+      for (const em of c.emailAddresses || []) {
+        const address = String(em.address || '').trim();
+        if (!address.includes('@')) continue;
+        addContact(contacts, {
+          email: address,
+          displayName: displayName || em.name || address,
+          firstName,
+          lastName,
+          company,
+        });
+      }
     }
-    if (onProgress) onProgress(contacts.length);
+    if (onProgress) onProgress(contacts.size);
     url = data['@odata.nextLink'] || null;
   }
-  return contacts;
+  return [...contacts.values()];
 }
 
 async function msGraphContactCount(baseUrl, token) {
@@ -797,44 +840,51 @@ async function msGraphContactCount(baseUrl, token) {
 
 // Fallback 1: /people (People.Read.All for app creds, People.Read delegated).
 async function msGraphCollectPeople(url, token, cap = 2000, onProgress = null) {
-  const contacts = [];
-  while (url && contacts.length < cap) {
+  const contacts = new Map();
+  while (url && contacts.size < cap) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`people read failed ${res.status}: ${data.error?.message || res.statusText}`);
     for (const p of data.value || []) {
-      const addr = (p.scoredEmailAddresses || []).find((a) => (a.address || '').includes('@'));
-      if (addr) contacts.push({ email: addr.address.toLowerCase(), displayName: p.displayName || addr.name || '' });
+      const displayName = String(p.displayName || '').trim();
+      const { firstName, lastName } = splitDisplayName(displayName);
+      for (const a of p.scoredEmailAddresses || []) {
+        const address = String(a.address || '').trim();
+        if (!address.includes('@')) continue;
+        addContact(contacts, { email: address, displayName: displayName || a.name || address, firstName, lastName, company: '' });
+      }
     }
-    if (onProgress) onProgress(contacts.length);
+    if (onProgress) onProgress(contacts.size);
     url = data['@odata.nextLink'] || null;
   }
-  return contacts;
+  return [...contacts.values()];
 }
 
 // Fallback 2: the tenant directory (User.Read.All for app creds). Every member
 // mailbox becomes a contact - still useful for outreach even without Contacts.Read.
 async function msGraphCollectDirectory(url, token, cap = 2000, onProgress = null) {
-  const contacts = [];
-  while (url && contacts.length < cap) {
+  const contacts = new Map();
+  while (url && contacts.size < cap) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`directory read failed ${res.status}: ${data.error?.message || res.statusText}`);
     for (const u of data.value || []) {
-      const email = u.mail || u.userPrincipalName || '';
-      if (email.includes('@')) contacts.push({ email: email.toLowerCase(), displayName: u.displayName || email });
+      const email = String(u.mail || u.userPrincipalName || '').trim();
+      if (!email.includes('@')) continue;
+      const displayName = String(u.displayName || '').trim();
+      const { firstName, lastName } = splitDisplayName(displayName);
+      addContact(contacts, { email, displayName: displayName || email, firstName, lastName, company: '' });
     }
-    if (onProgress) onProgress(contacts.length);
+    if (onProgress) onProgress(contacts.size);
     url = data['@odata.nextLink'] || null;
   }
-  return contacts;
+  return [...contacts.values()];
 }
 
 // Fallback 3 (delegated only): correspondents from the mailbox (Mail.Read).
 async function msGraphCollectCorrespondents(url, token, cap = 2000, onProgress = null) {
-  const contacts = [];
-  const seen = new Set();
-  while (url && contacts.length < cap) {
+  const contacts = new Map();
+  while (url && contacts.size < cap) {
     const res = await fetch(url, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(`messages read failed ${res.status}: ${data.error?.message || res.statusText}`);
@@ -842,16 +892,17 @@ async function msGraphCollectCorrespondents(url, token, cap = 2000, onProgress =
       const people = [m.from, ...(m.toRecipients || []), ...(m.ccRecipients || [])];
       for (const p of people) {
         const addr = p?.emailAddress;
-        if (addr?.address?.includes('@') && !seen.has(addr.address.toLowerCase())) {
-          seen.add(addr.address.toLowerCase());
-          contacts.push({ email: addr.address.toLowerCase(), displayName: addr.name || addr.address });
-        }
+        const address = String(addr?.address || '').trim();
+        if (!address.includes('@')) continue;
+        const displayName = String(addr.name || '').trim();
+        const { firstName, lastName } = splitDisplayName(displayName);
+        addContact(contacts, { email: address, displayName: displayName || address, firstName, lastName, company: '' });
       }
     }
-    if (onProgress) onProgress(contacts.length);
+    if (onProgress) onProgress(contacts.size);
     url = data['@odata.nextLink'] || null;
   }
-  return contacts;
+  return [...contacts.values()];
 }
 
 export async function msRtListContacts(clientId, refreshToken, tenant = 'common', onProgress = null, mailbox = '') {
@@ -860,15 +911,29 @@ export async function msRtListContacts(clientId, refreshToken, tenant = 'common'
   const token = await msRtAccessToken(clientId, refreshToken, tenant, true);
   const meBase = 'https://graph.microsoft.com/v1.0/me';
   const mailboxBase = mailbox ? `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}` : '';
-  // Shared mailboxes need /users/{mailbox}; fall back to /me when the token is
-  // the mailbox itself or the shared permission is missing.
-  const bases = [...new Set([mailboxBase, meBase].filter(Boolean))];
+  // A delegated token can read another mailbox only with a shared permission.
+  // Find out who the token belongs to, so a shared mailbox never silently
+  // falls back to the signed-in admin's own contacts.
+  let self = '';
+  try {
+    const res = await fetch(`${meBase}?$select=mail,userPrincipalName`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+    if (res.ok) {
+      const me = await res.json().catch(() => ({}));
+      self = String(me.mail || me.userPrincipalName || '').toLowerCase();
+    }
+  } catch { /* identity is best-effort */ }
+  const sameMailbox = !mailbox || !self || mailbox.toLowerCase() === self;
+  const bases = [...new Set([mailboxBase, sameMailbox ? meBase : ''].filter(Boolean))];
   let lastError = null;
+  let sawSuccess = false;
   for (const base of bases) {
+    // Personal contacts first. An empty page is not a success: the mailbox
+    // may have no personal contacts but still have useful people/messages.
     try {
       const total = await msGraphContactCount(`${base}/contacts`, token);
-      const contacts = await msGraphCollectContacts(`${base}/contacts?$select=displayName,emailAddresses&$top=200`, token, 2000, onProgress);
-      return { contacts, total };
+      const contacts = await msGraphCollectContacts(`${base}/contacts?$select=displayName,givenName,surname,companyName,emailAddresses&$top=200`, token, 2000, onProgress);
+      sawSuccess = true;
+      if (contacts.length) return { contacts, total: total || contacts.length };
     } catch (err) {
       lastError = err;
       if (!/\b(403|404)\b/.test(err.message)) throw err;
@@ -877,14 +942,20 @@ export async function msRtListContacts(clientId, refreshToken, tenant = 'common'
     // Harvest what the consent does allow instead of failing the whole pull.
     try {
       const contacts = await msGraphCollectPeople(`${base}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, onProgress);
+      sawSuccess = true;
       if (contacts.length) return { contacts, total: contacts.length };
     } catch (err) { lastError = err; }
     try {
       const contacts = await msGraphCollectCorrespondents(`${base}/messages?$select=from,toRecipients,ccRecipients&$top=200`, token, 2000, onProgress);
+      sawSuccess = true;
       if (contacts.length) return { contacts, total: contacts.length };
     } catch (err) { lastError = err; }
   }
-  throw new Error(`${lastError?.message || 'contacts read failed'} - reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.`);
+  if (sawSuccess) return { contacts: [], total: 0 };
+  const sharedHint = mailbox && self && mailbox.toLowerCase() !== self
+    ? ' - this token is signed in as a different mailbox; add delegated Contacts.Read.Shared or Mail.Read.Shared for shared mailboxes.'
+    : ' - reconnect the Microsoft account and consent to the delegated Contacts.Read (or Mail.Read) permission.';
+  throw new Error(`${lastError?.message || 'contacts read failed'}${sharedHint}`);
 }
 
 export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, onProgress = null) {
@@ -892,23 +963,30 @@ export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, 
   const token = await msCcAccessToken(clientId, clientSecret, tenant, true);
   const base = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/contacts`;
   const total = await msGraphContactCount(base, token);
+  let lastError = null;
+  let sawSuccess = false;
   try {
-    const contacts = await msGraphCollectContacts(`${base}?$select=displayName,emailAddresses&$top=200`, token, 2000, onProgress);
-    return { contacts, total };
+    const contacts = await msGraphCollectContacts(`${base}?$select=displayName,givenName,surname,companyName,emailAddresses&$top=200`, token, 2000, onProgress);
+    sawSuccess = true;
+    if (contacts.length) return { contacts, total: total || contacts.length };
   } catch (err) {
+    lastError = err;
     if (!/\b403\b/.test(err.message)) throw err;
-    // No Contacts.Read on the app? Use what the tenant import already needs:
-    // People.Read.All, then User.Read.All (directory members as contacts).
-    try {
-      const contacts = await msGraphCollectPeople(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, onProgress);
-      if (contacts.length) return { contacts, total: contacts.length };
-    } catch { /* try directory */ }
-    try {
-      const contacts = await msGraphCollectDirectory("https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName&$filter=userType eq 'Member'&$top=100", token, 2000, onProgress);
-      if (contacts.length) return { contacts, total: contacts.length };
-    } catch { /* fall through */ }
-    throw new Error(`${err.message} - the Azure app has neither Contacts.Read, People.Read.All nor User.Read.All (application permissions, with admin consent). Add one in Azure → App registrations → API permissions, then Grant admin consent.`);
   }
+  // No Contacts.Read on the app? Use what the tenant import already needs:
+  // People.Read.All, then User.Read.All (directory members as contacts).
+  try {
+    const contacts = await msGraphCollectPeople(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, onProgress);
+    sawSuccess = true;
+    if (contacts.length) return { contacts, total: contacts.length };
+  } catch (err) { lastError = err; }
+  try {
+    const contacts = await msGraphCollectDirectory("https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName&$filter=userType eq 'Member'&$top=100", token, 2000, onProgress);
+    sawSuccess = true;
+    if (contacts.length) return { contacts, total: contacts.length };
+  } catch (err) { lastError = err; }
+  if (sawSuccess) return { contacts: [], total: 0 };
+  throw new Error(`${lastError?.message || 'contacts read failed'} - the Azure app has neither Contacts.Read, People.Read.All nor User.Read.All (application permissions, with admin consent). Add one in Azure → App registrations → API permissions, then Grant admin consent.`);
 }
 
 export async function msRtSendMail({ token, sender, message, recipient, fromName, replyTo, attachments, settings }) {

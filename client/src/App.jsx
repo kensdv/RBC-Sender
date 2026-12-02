@@ -3780,6 +3780,7 @@ sudo tail -f /var/log/maillog`}</pre>
                               <li>Go to <strong>portal.azure.com</strong> ? Azure Active Directory ? App registrations ? New registration</li>
                               <li>Redirect URI: <strong>Web</strong> ? <code>{state?.publicBaseUrl || 'http://127.0.0.1:3000'}/api/engine/graph/callback</code></li>
                               <li>API permissions ? Add ? Microsoft Graph ? <strong>Delegated</strong> ? Mail.Send, Mail.Read, Contacts.Read, People.Read</li>
+                              <li>Extracting contacts from <strong>shared mailboxes</strong> (a mailbox other than the signed-in account) also needs <strong>Contacts.Read.Shared</strong> and <strong>Mail.Read.Shared</strong>, with consent</li>
                               <li>Certificates &amp; secrets ? New client secret ? copy it</li>
                               <li>Overview ? copy <strong>Application (client) ID</strong> and <strong>Directory (tenant) ID</strong></li>
                               <li>Paste CLIENT ID, CLIENT SECRET, TENANT ID below ? <strong>SAVE SETTINGS</strong></li>

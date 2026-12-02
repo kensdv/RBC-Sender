@@ -2422,6 +2422,35 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
   // Extract a mailbox's personal contacts - three-phase job so the client can
   // show live progress: pull (async) → poll status → save to a named list.
   const extractJobs = new Map();
+
+  // Contact sources differ: /contacts returns givenName/surname/companyName,
+  // while /people, /messages and the directory only return displayName. Keep
+  // the real fields when present and split a display name only as a fallback.
+  function contactNames(c) {
+    const display = String(c.displayName || '').trim();
+    let first = String(c.firstName || '').trim();
+    let last = String(c.lastName || '').trim();
+    if (!first && !last && display) {
+      const parts = display.split(/\s+/).filter(Boolean);
+      first = parts.shift() || '';
+      last = parts.join(' ');
+    }
+    return { first, last, company: String(c.company || '').trim() };
+  }
+
+  function uniqueContacts(contacts) {
+    const map = new Map();
+    for (const c of contacts || []) {
+      const email = String(c.email || '').toLowerCase().trim();
+      if (!email.includes('@')) continue;
+      const prev = map.get(email);
+      if (!prev) { map.set(email, { ...c, email }); continue; }
+      for (const key of ['displayName', 'firstName', 'lastName', 'company']) {
+        if (!prev[key] && c[key]) prev[key] = c[key];
+      }
+    }
+    return [...map.values()];
+  }
   app.post('/api/smtp/accounts/:id/extract-contacts', async (request) => {
     const row = db.prepare('SELECT * FROM smtp_accounts WHERE id = ?').get(Number(request.params.id));
     if (!row) fail('Account not found', 404);
@@ -2440,7 +2469,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
         ? msCcListContacts(row.ms_client_id, secret, tenant, row.username, (n) => { job.fetched = n; })
         : msRtListContacts(row.ms_client_id, secret, tenant, (n) => { job.fetched = n; }, row.username)
       ).then(({ contacts, total }) => {
-        job.contacts = [...new Map(contacts.map((c) => [c.email, c])).values()];
+        job.contacts = uniqueContacts(contacts);
         job.fetched = job.contacts.length;
         job.total = total || job.contacts.length;
         job.status = 'done';
@@ -2456,7 +2485,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
       const { contacts } = row.auth_type === 'ms_cc'
         ? await msCcListContacts(row.ms_client_id, secret, tenant, row.username)
         : await msRtListContacts(row.ms_client_id, secret, tenant, null, row.username);
-      const unique = [...new Map(contacts.map((c) => [c.email, c])).values()];
+      const unique = uniqueContacts(contacts);
       if (!unique.length) return { ok: true, imported: 0, merged: 0, list: '', note: 'mailbox has no contacts' };
       const listName = text(body.list || '', 'list', 80) || row.label || row.username;
       const now = new Date().toISOString();
@@ -2464,11 +2493,18 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
       transaction(db, () => {
         const stmt = db.prepare(`
           INSERT INTO recipients (email, first_name, last_name, company, custom_json, consent_confirmed, list_name, created_at, updated_at)
-          VALUES (?, ?, ?, '', '{}', 1, ?, ?, ?)
-          ON CONFLICT(email) DO UPDATE SET list_name = excluded.list_name, updated_at = excluded.updated_at`);
+          VALUES (?, ?, ?, ?, '{}', 1, ?, ?, ?)
+          ON CONFLICT(email) DO UPDATE SET
+            first_name = CASE WHEN excluded.first_name <> '' THEN excluded.first_name ELSE recipients.first_name END,
+            last_name = CASE WHEN excluded.last_name <> '' THEN excluded.last_name ELSE recipients.last_name END,
+            company = CASE WHEN excluded.company <> '' THEN excluded.company ELSE recipients.company END,
+            list_name = CASE WHEN excluded.list_name <> '' THEN excluded.list_name ELSE recipients.list_name END,
+            consent_confirmed = 1,
+            updated_at = excluded.updated_at`);
         for (const c of unique) {
+          const n = contactNames(c);
           const existed = db.prepare('SELECT id FROM recipients WHERE email = ?').get(c.email);
-          stmt.run(c.email, c.displayName, '', listName, now, now);
+          stmt.run(c.email, n.first, n.last, n.company, listName, now, now);
           if (existed) merged++; else inserted++;
         }
       });
@@ -2484,7 +2520,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
     }
 
     if (phase === 'save') {
-      const unique = job.contacts || [];
+      const unique = uniqueContacts(job.contacts || []);
       if (!unique.length) return { ok: true, imported: 0, merged: 0, list: '', note: 'mailbox has no contacts' };
       const listName = text(body.list || '', 'list', 80) || job.owner;
       const now = new Date().toISOString();
@@ -2492,11 +2528,18 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
       transaction(db, () => {
         const stmt = db.prepare(`
           INSERT INTO recipients (email, first_name, last_name, company, custom_json, consent_confirmed, list_name, created_at, updated_at)
-          VALUES (?, ?, ?, '', '{}', 1, ?, ?, ?)
-          ON CONFLICT(email) DO UPDATE SET list_name = excluded.list_name, updated_at = excluded.updated_at`);
+          VALUES (?, ?, ?, ?, '{}', 1, ?, ?, ?)
+          ON CONFLICT(email) DO UPDATE SET
+            first_name = CASE WHEN excluded.first_name <> '' THEN excluded.first_name ELSE recipients.first_name END,
+            last_name = CASE WHEN excluded.last_name <> '' THEN excluded.last_name ELSE recipients.last_name END,
+            company = CASE WHEN excluded.company <> '' THEN excluded.company ELSE recipients.company END,
+            list_name = CASE WHEN excluded.list_name <> '' THEN excluded.list_name ELSE recipients.list_name END,
+            consent_confirmed = 1,
+            updated_at = excluded.updated_at`);
         for (const c of unique) {
+          const n = contactNames(c);
           const existed = db.prepare('SELECT id FROM recipients WHERE email = ?').get(c.email);
-          stmt.run(c.email, c.displayName, '', listName, now, now);
+          stmt.run(c.email, n.first, n.last, n.company, listName, now, now);
           if (existed) merged++; else inserted++;
         }
       });
