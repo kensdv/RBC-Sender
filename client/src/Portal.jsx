@@ -19,6 +19,7 @@ export default function Portal({ onToken }) {
   const [license, setLicense] = useState(null);
   const [copied, setCopied] = useState(false);
   const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
   const tgRef = useRef(null);
   const params = new URLSearchParams(window.location.search);
   const orderId = params.get('order');
@@ -100,6 +101,32 @@ export default function Portal({ onToken }) {
       if (!response.ok) throw new Error(data.error || 'Checkout failed');
       if (!data.checkoutLink) throw new Error('Payment link missing');
       window.location.href = data.checkoutLink;
+    } catch (err) {
+      setError(err.message);
+      setBusy('');
+    }
+  }
+
+  async function openEmail(event) {
+    event.preventDefault();
+    setBusy('email');
+    setError('');
+    try {
+      const response = await fetch('/api/auth/email', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not sign in');
+      if (data.token) {
+        onToken(data.token);
+        return;
+      }
+      setMe({ user: data.user, license: data.license });
+      setBusy('');
+      document.querySelector('.portal-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       setError(err.message);
       setBusy('');
@@ -195,14 +222,15 @@ export default function Portal({ onToken }) {
               <button
                 type="button"
                 className={`portal-buy${plan.id === 'monthly' ? ' primary' : ''}`}
-                disabled={busy === plan.id || (config && !config.btcpay)}
+                disabled={busy === plan.id || (config && !config.btcpay && !config.demo)}
                 onClick={() => startCheckout(plan.id)}
               >
-                {busy === plan.id ? 'Opening checkout...' : me?.user ? 'Pay with Bitcoin' : 'Sign in to buy'}
+                {busy === plan.id ? 'Opening checkout...' : me?.user ? (config?.demo && !config?.btcpay ? 'Demo pay' : 'Pay with Bitcoin') : 'Sign in to buy'}
               </button>
             </article>
           ))}
-          {config && !config.btcpay && <p className="portal-muted">Bitcoin checkout is being configured. License codes still work below.</p>}
+          {config && !config.btcpay && !config.demo && <p className="portal-muted">Bitcoin checkout is being configured. License codes still work below.</p>}
+          {config?.demo && !config?.btcpay && <p className="portal-muted">Demo mode: plans issue a license immediately so you can test the flow.</p>}
         </section>
 
         <section className="portal-auth" id="portal-auth">
@@ -215,14 +243,32 @@ export default function Portal({ onToken }) {
             )}
 
             {!me?.user && (
-              <div className="portal-auth-buttons">
-                <a className={`portal-auth-btn google${config && !config.google ? ' disabled' : ''}`} href={config?.google ? '/api/auth/google' : '#'}>
-                  <span className="portal-g">G</span> Continue with Google
-                </a>
-                <div className={`portal-auth-btn telegram${config && !config.telegram ? ' disabled' : ''}`} ref={tgRef}>
-                  {!config?.telegram && <><span className="portal-tg">TG</span> Continue with Telegram</>}
+              <>
+                <div className="portal-auth-buttons">
+                  <a className={`portal-auth-btn google${config && !config.google ? ' disabled' : ''}`} href={config?.google ? '/api/auth/google' : '#'}>
+                    <span className="portal-g">G</span> Continue with Google
+                  </a>
+                  <div className={`portal-auth-btn telegram${config && !config.telegram ? ' disabled' : ''}`} ref={tgRef}>
+                    {!config?.telegram && <><span className="portal-tg">TG</span> Continue with Telegram</>}
+                  </div>
                 </div>
-              </div>
+                <form className="portal-email" onSubmit={openEmail}>
+                  <label htmlFor="portal-email">Or continue with email</label>
+                  <div>
+                    <input
+                      id="portal-email"
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder="you@yourdomain.com"
+                      autoComplete="email"
+                    />
+                    <button type="submit" disabled={busy === 'email' || !email.trim()}>
+                      {busy === 'email' ? 'Opening...' : 'Continue'}
+                    </button>
+                  </div>
+                </form>
+              </>
             )}
 
             {active && (

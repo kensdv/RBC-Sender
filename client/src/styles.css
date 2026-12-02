@@ -4004,3 +4004,16 @@ body {
 .portal-active-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .portal-active-actions .portal-buy { flex: none; }
 .portal-plan.selected { border-color: var(--p-accent); box-shadow: 0 0 0 3px rgba(168, 91, 69, .14), 0 12px 30px rgba(66, 48, 32, .1); }
+.portal-email { margin: 4px 0 18px; }
+.portal-email label { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--p-muted); margin-bottom: 8px; }
+.portal-email > div { display: flex; gap: 8px; }
+.portal-email input { flex: 1; min-width: 0; border: 1px solid var(--p-line-2); border-radius: 9px; padding: 10px 12px;
+  font-family: var(--sans); font-size: 13px; background: var(--p-bg); color: var(--p-ink); outline: none; }
+.portal-email input:focus { border-color: var(--p-accent); box-shadow: 0 0 0 3px rgba(168, 91, 69, .12); }
+.portal-email button { border: 1px solid var(--p-line-2); background: var(--p-surface); color: var(--p-ink);
+  border-radius: 9px; padding: 0 16px; font-family: var(--mono); font-size: 10px; letter-spacing: 1px;
+  text-transform: uppercase; font-weight: 700; cursor: pointer; }
+.portal-email button:hover { border-color: var(--p-accent); color: var(--p-accent); }
+.portal-email button:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 700px) { .portal-email > div { flex-direction: column; } .portal-email button { padding: 11px 16px; } }

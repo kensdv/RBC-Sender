@@ -49,6 +49,7 @@ Edit `.env`:
 | `DATABASE_PATH` | SQLite file location for the owner workspace (default `./data/mailer.db`) |
 | `PORTAL_DATABASE_PATH` | Accounts, sessions, orders and licenses (default `./data/portal.db`) |
 | `TENANTS_PATH` | One folder per customer workspace (default `./data/tenants`) |
+| `PORTAL_DEMO` | Set to `1` to issue a license without BTCPay, for testing the flow |
 | `BTCPAY_URL` | BTCPay Server base URL, for example `https://pay.example.com` |
 | `BTCPAY_STORE_ID` | Store ID from BTCPay Server |
 | `BTCPAY_API_KEY` | Greenfield API key with invoice create/view permission |

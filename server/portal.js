@@ -332,6 +332,7 @@ export function createPortal({ db, config, tenants, logger = console }) {
       google: Boolean(config.googleClientId && config.googleClientSecret),
       telegram: Boolean(config.telegramBotToken && config.telegramBotUsername),
       btcpay: btcpayReady(),
+      demo: Boolean(config.portalDemo),
       telegramBot: config.telegramBotUsername || '',
     }));
 
@@ -349,7 +350,7 @@ export function createPortal({ db, config, tenants, logger = console }) {
       if (!user) return reply.code(401).send({ error: 'Sign in first' });
       const plan = PLANS[String(request.body?.plan || '')];
       if (!plan) return reply.code(400).send({ error: 'Unknown plan' });
-      if (!btcpayReady()) return reply.code(503).send({ error: 'Bitcoin checkout is not configured yet.' });
+      if (!btcpayReady() && !config.portalDemo) return reply.code(503).send({ error: 'Bitcoin checkout is not configured yet.' });
       const id = randomUUID();
       const order = {
         id, user_id: user.id, plan: plan.id, amount: plan.amount, currency: 'USD',
@@ -358,6 +359,12 @@ export function createPortal({ db, config, tenants, logger = console }) {
       db.prepare(`INSERT INTO orders (id, user_id, plan, amount, currency, status, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)`)
         .run(order.id, order.user_id, order.plan, order.amount, order.currency, order.status, order.created_at);
+      if (config.portalDemo && !btcpayReady()) {
+        const invoiceId = `demo-${order.id}`;
+        db.prepare('UPDATE orders SET invoice_id = ? WHERE id = ?').run(invoiceId, order.id);
+        markOrderPaid(order, { id: invoiceId });
+        return { orderId: order.id, checkoutLink: `/?order=${encodeURIComponent(order.id)}` };
+      }
       const invoice = await createInvoice(order);
       db.prepare('UPDATE orders SET invoice_id = ?, checkout_link = ? WHERE id = ?')
         .run(invoice.id, invoice.checkoutLink || '', order.id);
@@ -386,6 +393,20 @@ export function createPortal({ db, config, tenants, logger = console }) {
         if (order) markOrderPaid(order, { id: invoiceId });
       }
       return { ok: true };
+    });
+
+    app.post('/api/auth/email', async (request, reply) => {
+      const email = String(request.body?.email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return reply.code(400).send({ error: 'Enter a valid email' });
+      const user = upsertUser({ email, name: email.split('@')[0] });
+      const session = createSession(user.id);
+      setCookie(reply, config, 'rbc_session', session);
+      const license = licenseForUser(user.id);
+      return {
+        token: license && licenseActive(license) ? license.key : '',
+        user: publicUser(user),
+        license: licenseView(license),
+      };
     });
 
     app.post('/api/auth/license', async (request, reply) => {

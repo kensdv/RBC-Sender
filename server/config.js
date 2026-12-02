@@ -38,6 +38,7 @@ export function loadConfig() {
     databasePath: process.env.DATABASE_PATH === ':memory:' ? ':memory:' : resolve(process.env.DATABASE_PATH || './data/mailer.db'),
     portalDatabasePath: resolve(process.env.PORTAL_DATABASE_PATH || './data/portal.db'),
     tenantsPath: resolve(process.env.TENANTS_PATH || './data/tenants'),
+    portalDemo: process.env.PORTAL_DEMO === '1',
     btcpayUrl: (process.env.BTCPAY_URL || '').replace(/\/$/, ''),
     btcpayStoreId: process.env.BTCPAY_STORE_ID || '',
     btcpayApiKey: process.env.BTCPAY_API_KEY || '',
