@@ -962,6 +962,7 @@ export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, 
   // Force a fresh app token: Contacts.Read may have just been granted in Azure.
   const token = await msCcAccessToken(clientId, clientSecret, tenant, true);
   const base = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/contacts`;
+  const mailboxBase = `https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}`;
   const total = await msGraphContactCount(base, token);
   let lastError = null;
   let sawSuccess = false;
@@ -973,19 +974,32 @@ export async function msCcListContacts(clientId, clientSecret, tenant, mailbox, 
     lastError = err;
     if (!/\b403\b/.test(err.message)) throw err;
   }
-  // No Contacts.Read on the app? Use what the tenant import already needs:
-  // People.Read.All, then User.Read.All (directory members as contacts).
+  // No Contacts.Read on the app? Merge every source the consent does allow
+  // instead of returning the first non-empty one: the tenant directory alone
+  // is just the org's member mailboxes (often 3), while the mailbox's own
+  // correspondents (Mail.Read) are the contacts an operator actually wants.
+  const merged = new Map();
+  const progress = (n) => { if (onProgress) onProgress(Math.max(merged.size, Number(n) || 0)); };
+  const collect = (contacts) => {
+    for (const c of contacts) addContact(merged, c);
+    progress(merged.size);
+  };
   try {
-    const contacts = await msGraphCollectPeople(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(mailbox)}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, onProgress);
+    const people = await msGraphCollectPeople(`${mailboxBase}/people?$select=displayName,scoredEmailAddresses&$top=200`, token, 2000, progress);
     sawSuccess = true;
-    if (contacts.length) return { contacts, total: contacts.length };
+    collect(people);
   } catch (err) { lastError = err; }
   try {
-    const contacts = await msGraphCollectDirectory("https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName&$filter=userType eq 'Member'&$top=100", token, 2000, onProgress);
+    const correspondents = await msGraphCollectCorrespondents(`${mailboxBase}/messages?$select=from,toRecipients,ccRecipients&$top=200`, token, 2000, progress);
     sawSuccess = true;
-    if (contacts.length) return { contacts, total: contacts.length };
+    collect(correspondents);
   } catch (err) { lastError = err; }
-  if (sawSuccess) return { contacts: [], total: 0 };
+  try {
+    const directory = await msGraphCollectDirectory("https://graph.microsoft.com/v1.0/users?$select=mail,userPrincipalName,displayName&$filter=userType eq 'Member'&$top=100", token, 2000, progress);
+    sawSuccess = true;
+    collect(directory);
+  } catch (err) { lastError = err; }
+  if (sawSuccess) return { contacts: [...merged.values()], total: merged.size };
   throw new Error(`${lastError?.message || 'contacts read failed'} - the Azure app has neither Contacts.Read, People.Read.All nor User.Read.All (application permissions, with admin consent). Add one in Azure → App registrations → API permissions, then Grant admin consent.`);
 }
 
