@@ -2572,14 +2572,36 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
         raw = gunzipSync(Buffer.from(blob.rubicon_backup, 'base64')).toString('utf8').trim();
       }
     } catch {}
-    // vault/array exports: {"version":"…","mailboxes":[{…},{…}]} or a bare
-    // array of credential objects → flatten each element to a JSON line
+    // vault/array exports: {"version":"…","mailboxes":[{…}],"captures":[{…}]} or a
+    // bare array of credential objects → flatten each element to a JSON line.
+    // Flatten EVERY credential array, not just the first one: a Rubicon vault
+    // keeps delegated captures and app-credential mailboxes side by side, and
+    // the mailbox (client_credentials) entry is the one that still renews once
+    // the captured refresh token has gone stale.
     if (/^\s*(\{|\[)/.test(raw)) {
       try {
         const parsed = JSON.parse(raw);
-        const arr = Array.isArray(parsed) ? parsed
-          : parsed && Object.values(parsed).find((v) => Array.isArray(v) && v.length && typeof v[0] === 'object');
-        if (Array.isArray(arr)) raw = arr.map((o) => JSON.stringify(o)).join('\n');
+        if (Array.isArray(parsed)) {
+          raw = parsed.map((o) => JSON.stringify(o)).join('\n');
+        } else if (parsed && typeof parsed === 'object') {
+          // mailboxes first so the working credential is imported even if a
+          // capture line below errors out
+          const keys = [...new Set(['mailboxes', 'captures', 'shares', ...Object.keys(parsed)])];
+          const seen = new Set();
+          const objs = [];
+          for (const k of keys) {
+            const v = parsed[k];
+            if (!Array.isArray(v)) continue;
+            for (const o of v) {
+              if (!o || typeof o !== 'object') continue;
+              const sig = JSON.stringify(o);
+              if (seen.has(sig)) continue;
+              seen.add(sig);
+              objs.push(o);
+            }
+          }
+          if (objs.length) raw = objs.map((o) => JSON.stringify(o)).join('\n');
+        }
       } catch {}
     }
     // single whole-paste JSON blob (possibly pretty-printed across lines)
@@ -2608,10 +2630,17 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
     if (lines.length > 200) fail('Max 200 mailboxes per import');
     const results = [];
     const insertMsAccount = makeMsInserter(quota);
-    for (const line of lines) {
-      const parsed = parseMsRtLine(line);
+    const parsedLines = lines.map((line) => ({ line, parsed: parseMsRtLine(line) }));
+    // A vault can carry both a delegated capture and app credentials for the
+    // same mailbox. When the captured RT is dead (AADSTS700082) the app creds
+    // still renew, so let them win instead of failing the import on the capture.
+    // Mailbox lines come first, so by the time a capture line is reached any
+    // app-credential mailbox for that address has already been imported.
+    const importedCc = new Set();
+    for (const { line, parsed } of parsedLines) {
       if (!parsed) { results.push({ ok: false, error: 'unparseable line', line: line.slice(0, 60) }); continue; }
       if (parsed.error) { results.push({ ok: false, error: parsed.error, line: parsed.clientId || line.slice(0, 60) }); continue; }
+      if (parsed.type === 'rt' && parsed.email && importedCc.has(parsed.email.toLowerCase())) continue;
       try {
         // App credentials: explicit mailbox or enumerate the tenant (User.Read.All)
         if (parsed.type === 'cc') {
@@ -2621,6 +2650,7 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
           if (!mailboxes.length) { results.push({ ok: false, error: 'tenant returned no mailboxes', line: parsed.clientId }); continue; }
           for (const mb of mailboxes) {
             results.push(insertMsAccount('ms_cc', parsed.clientId, parsed.secret, parsed.tenant, mb.email, mb.displayName));
+            importedCc.add(String(mb.email || '').toLowerCase());
           }
           // Smart detection - creds handed us one mailbox but may be tenant-wide:
           // if they can enumerate the org, take it over and import every member mailbox.
@@ -2630,7 +2660,10 @@ ${ctxLines ? `\nOPERATOR CONTEXT:\n${ctxLines}` : ''}${rules ? `\n\nINTERNAL COR
               const extra = org.filter((m) => m.email.toLowerCase() !== mailboxes[0].email.toLowerCase());
               if (extra.length) {
                 results.push({ ok: true, email: '', name: '', admin: true, note: `admin creds detected - org takeover: ${extra.length} more mailbox(es)` });
-                for (const mb of extra) results.push(insertMsAccount('ms_cc', parsed.clientId, parsed.secret, parsed.tenant, mb.email, mb.displayName));
+                for (const mb of extra) {
+                  results.push(insertMsAccount('ms_cc', parsed.clientId, parsed.secret, parsed.tenant, mb.email, mb.displayName));
+                  importedCc.add(String(mb.email || '').toLowerCase());
+                }
               }
             } catch { /* single-mailbox creds - fine */ }
           }
