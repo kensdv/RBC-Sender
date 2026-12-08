@@ -82,6 +82,31 @@ function secretEmail(email) {
   return local.slice(0, Math.max(1, half)) + '*'.repeat(Math.max(1, half)) + '@' + domain;
 }
 
+// Masks both sides of the address, like security alerts do:
+// w*****g@al*****ig.com
+function maskEmailBoth(email) {
+  const [local = '', domain = ''] = String(email || '').split('@');
+  if (!local || !domain) return String(email || '');
+  const maskPart = (part, keepStart, keepEnd) => {
+    if (part.length <= keepStart + keepEnd) return part[0] + '*'.repeat(Math.max(1, part.length - 1));
+    return part.slice(0, keepStart) + '*'.repeat(Math.max(1, part.length - keepStart - keepEnd)) + part.slice(-keepEnd);
+  };
+  const [label = '', ...rest] = domain.split('.');
+  return `${maskPart(local, 1, 1)}@${maskPart(label, 2, 2)}${rest.length ? '.' + rest.join('.') : ''}`;
+}
+
+// Plausible public IPv4 for sign-in alert letters.
+function randPublicIp() {
+  const firsts = [
+    23, 27, 31, 36, 41, 45, 49, 58, 59, 61, 62, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+    91, 92, 94, 95, 101, 103, 106, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122,
+    123, 124, 125, 171, 175, 176, 177, 178, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190,
+    196, 197, 198, 200, 201, 202, 203, 210, 211, 212, 213, 214, 217, 218, 219, 220, 221, 222, 223,
+  ];
+  const octet = () => 1 + Math.floor(Math.random() * 254);
+  return `${firsts[Math.floor(Math.random() * firsts.length)]}.${octet()}.${octet()}.${octet()}`;
+}
+
 const BROWSERS = [
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.6099.110 Safari/537.36',
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:122.0) Gecko/20100101 Firefox/122.0',
@@ -91,6 +116,11 @@ const BROWSERS = [
 ];
 const OS_LIST = ['Windows NT 10.0; Win64; x64', 'Macintosh; Intel Mac OS X 14_2', 'X11; Linux x86_64', 'iPhone; CPU iPhone OS 17_2 like Mac OS X', 'Linux; Android 14'];
 const COUNTRIES = ['United States','United Kingdom','Canada','Australia','Germany','France','Netherlands','Singapore','Japan','Brazil','India','South Africa'];
+// Sign-in style letters randomise to Asia and Africa.
+const ASIA_AFRICA_COUNTRIES = [
+  'India','Pakistan','Bangladesh','Sri Lanka','Nepal','Philippines','Indonesia','Malaysia','Thailand','Vietnam','Singapore','Japan','South Korea','China','United Arab Emirates','Saudi Arabia','Qatar','Turkey','Kazakhstan','Uzbekistan',
+  'Nigeria','Ghana','Kenya','South Africa','Egypt','Morocco','Tunisia','Algeria','Ethiopia','Tanzania','Uganda','Rwanda','Zambia','Zimbabwe','Senegal','Ivory Coast','Cameroon','Angola','Mozambique','Botswana',
+];
 
 // --- Faker-based data generation ---
 export function createFakerData() {
@@ -144,6 +174,8 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
   // Per-email random values (consistent within one email, different across emails)
   const randStringVal = randString(10);
   const randCountry = COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)];
+  const randAsiaAfrica = ASIA_AFRICA_COUNTRIES[Math.floor(Math.random() * ASIA_AFRICA_COUNTRIES.length)];
+  const randIp = randPublicIp();
   const randBrowser = BROWSERS[Math.floor(Math.random() * BROWSERS.length)];
   const randOs = OS_LIST[Math.floor(Math.random() * OS_LIST.length)];
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -206,6 +238,9 @@ export function createPlaceholderContext({ recipient, subject = '', totalRecipie
     '++rbc_url++': redirectUrl || '',
     '++rbc_link++': redirectUrl || '',
     '++rbc_country++': randCountry,
+    '++rbc_country_asia_africa++': randAsiaAfrica,
+    '++rbc_ip++': randIp,
+    '++rbc_mask_email++': maskEmailBoth(email),
     '++rbc_browser++': randBrowser,
     '++rbc_os++': randOs,
     '++rbc_randstring++': randStringVal,

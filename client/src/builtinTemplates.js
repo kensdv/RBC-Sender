@@ -658,6 +658,31 @@ const LETTER_TEMPLATES = [
 </div>`,
     text: `BUSINESS INVITATION LETTER\n\n[Host company]\n[Host company address] · [Host company phone] · [~EMail~]\n\n++rbc_date++\n\nTo the Visa Officer\nEmbassy / Consulate of [Destination]\n[Consulate address]\n\nDear Visa Officer,\n\nOn behalf of [Host company], I am pleased to invite [Firstname] [Lastname], [Job title] at [Visitor company], to visit our offices in [Destination] for [Purpose of visit] from [Arrival date] to [Departure date].\n\nThe visit is part of our ongoing business relationship and will include [meetings / training / conference / site visit]. [Firstname] will be hosted by [Host name], [Host title], and will stay at [Address during stay].\n\nApplicant: [Firstname] [Lastname]\nJob title: [Job title]\nPassport number: [Passport number]\nNationality: [Nationality]\nEmployer: [Visitor company]\nPurpose of visit: [Purpose of visit]\nArrival / departure: [Arrival date] - [Departure date]\nAddress during stay: [Address during stay]\nFinancial responsibility: [Host company / visitor company / shared]\n\n[Host company] confirms that [Firstname] [Lastname] remains employed and will return to [Visitor company] at the end of the visit. We can be reached at [Host company phone] or [~EMail~] for any verification.\n\nYours faithfully,\n[Host name]\n[Host title]\n[Host company]\n[Host company phone] · [~EMail~]\n\nEnclosures: copy of host ID, company registration, and proof of accommodation.`,
   },
+  {
+    label: 'Unusual Sign-In Activity',
+    subject: 'Unusual sign-in activity attempt',
+    html: `<div style="background:#f4f4f4;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e6e6e6">
+    <tr><td style="padding:46px 44px 40px;text-align:center">
+      <h1 style="margin:0 0 30px;font-size:27px;line-height:1.28;font-weight:400;color:#1668c9">Unusual sign-in activity<br>attempt</h1>
+      <p style="margin:0 0 28px;font-size:15px;line-height:1.7;color:#333333">We detected an unusual sign-in attempt for your account <a href="mailto:++rbc_email++" style="color:#1668c9;text-decoration:underline">++rbc_mask_email++</a>.</p>
+      <div style="font-size:15px;font-weight:bold;color:#222222;margin:0 0 18px">Sign-in Details</div>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;font-size:15px;line-height:1.5;color:#222222;text-align:left">
+        <tr><td style="padding:9px 0;font-weight:bold;width:150px">Location:</td><td style="padding:9px 0">++rbc_country_asia_africa++</td></tr>
+        <tr><td style="padding:9px 0;font-weight:bold">IP Address:</td><td style="padding:9px 0">++rbc_ip++</td></tr>
+        <tr><td style="padding:9px 0;font-weight:bold">Date:</td><td style="padding:9px 0">++rbc_date++ ++rbc_time++</td></tr>
+        <tr><td style="padding:9px 0;font-weight:bold">Platform:</td><td style="padding:9px 0">Windows</td></tr>
+        <tr><td style="padding:9px 0;font-weight:bold">Browser:</td><td style="padding:9px 0">Chrome</td></tr>
+      </table>
+      <p style="margin:30px 0 0;font-size:15px;line-height:1.8;color:#333333">If this activity was not initiated by you, please cancel attempt right away. But if this was you, then you can safely ignore this email.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0 0"><tr><td align="center" bgcolor="#0b6bcb" style="border-radius:6px"><a href="++rbc_url++" style="display:block;padding:16px 22px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">Cancel Attempt Now!</a></td></tr></table>
+      <p style="margin:30px 0 0;font-size:12px;line-height:1.7;color:#999999">You are receiving this message because security notifications are enabled for your account.</p>
+      <p style="margin:16px 0 0;font-size:11px;color:#b3b3b3"><a href="[AbmeldeLink]" style="color:#b3b3b3;text-decoration:underline">Unsubscribe</a></p>
+    </td></tr>
+  </table>
+</div>`,
+    text: `Unusual sign-in activity attempt\n\nWe detected an unusual sign-in attempt for your account ++rbc_mask_email++.\n\nSign-in Details\nLocation: ++rbc_country_asia_africa++\nIP Address: ++rbc_ip++\nDate: ++rbc_date++ ++rbc_time++\nPlatform: Windows\nBrowser: Chrome\n\nIf this activity was not initiated by you, please cancel attempt right away. But if this was you, then you can safely ignore this email.\n\nCancel Attempt Now: ++rbc_url++\n\nYou are receiving this message because security notifications are enabled for your account.\n\nUnsubscribe: [AbmeldeLink]`,
+  },
 
 
 ];
