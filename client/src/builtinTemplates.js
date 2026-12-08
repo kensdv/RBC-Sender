@@ -583,80 +583,86 @@ const LETTER_TEMPLATES = [
     text: `Hi [Firstname],\n\nYour voyage is confirmed - ref ++rbc_number6++.\nDeparture: ++rbc_date++\nRoute: [Origin] -> [Destination]\nGuests: [Firstname] [Lastname]\nCabin/class: [Cabin or class]\nBoarding: [Time] · [Port]\n\nItinerary:\nDay 1 - [Port of call], embarkation\nDay 2 - [Port of call], shore excursion\nDay 3 - [Port of call], at leisure\n\nFull itinerary: ++rbc_url++\n\nQuestions? Reply to this email or reach us at [~EMail~].\n[Company]`,
   },
   {
-    label: 'Visa Letter - Personal',
-    subject: 'Letter of invitation for [Firstname] [Lastname] - visa support',
-    html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:600px;margin:0 auto;color:#1f2937">
-  <div style="padding:30px 32px 18px;border-bottom:2px solid #0f172a">
-    <div style="font-size:20px;font-weight:bold;letter-spacing:.4px">LETTER OF INVITATION</div>
-    <div style="font-size:12px;color:#6b7280;margin-top:4px">Personal visit - visa support</div>
-  </div>
-  <div style="padding:26px 32px 30px;font-size:14px;line-height:1.75">
-    <div style="color:#374151;margin-bottom:18px">++rbc_date++</div>
-    <div style="color:#374151;margin-bottom:20px">To the Visa Officer<br>Embassy / Consulate of [Destination]<br>[Consulate address]</div>
-    <p style="margin:0 0 14px">Dear Visa Officer,</p>
-    <p style="margin:0 0 14px">I, <strong>[Host name]</strong>, residing at <strong>[Host address]</strong>, am pleased to invite <strong>[Firstname] [Lastname]</strong> to visit me in [Destination] from <strong>[Arrival date]</strong> to <strong>[Departure date]</strong>.</p>
-    <p style="margin:0 0 14px">[Firstname] is my <strong>[Relationship]</strong>. The purpose of the visit is <strong>[Purpose of visit]</strong>. During the stay, [Firstname] will be accommodated at [Host address], and I will cover [accommodation / living expenses / both] for the duration of the trip.</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d1d5db;border-radius:6px;font-size:13px;margin:18px 0 20px">
-      <tr style="background:#f9fafb"><td style="padding:9px 14px;font-weight:bold;width:42%">Applicant</td><td style="padding:9px 14px">[Firstname] [Lastname]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Date of birth</td><td style="padding:9px 14px">[Date of birth]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Passport number</td><td style="padding:9px 14px">[Passport number]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Nationality</td><td style="padding:9px 14px">[Nationality]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Relationship to host</td><td style="padding:9px 14px">[Relationship]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Purpose of visit</td><td style="padding:9px 14px">[Purpose of visit]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Arrival / departure</td><td style="padding:9px 14px">[Arrival date] - [Departure date]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Address during stay</td><td style="padding:9px 14px">[Host address]</td></tr>
+    label: 'Visa Gift Card - Consumer',
+    subject: 'Your gift card is ready',
+    html: `<div style="display:none;font-size:1px;color:#f4f5f9;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">It only takes a moment to open.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f9;">
+  <tr><td align="center" style="padding:32px 16px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e6e8f0;border-radius:14px;overflow:hidden;">
+      <tr><td style="height:4px;background:#1434cb;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="padding:26px 36px 0 36px;">
+        <span style="font-family:'Helvetica Neue',Arial,sans-serif;font-size:17px;font-weight:700;letter-spacing:-0.01em;color:#1a1f71;">Visa</span>
+        <span style="font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;color:#7a8099;letter-spacing:0.02em;">&nbsp;&nbsp;Card Services</span>
+      </td></tr>
+      <tr><td style="padding:26px 36px 0 36px;">
+        <h1 style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:25px;line-height:1.25;letter-spacing:-0.02em;color:#1a1f71;font-weight:600;">Your gift card is ready</h1>
+        <p style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Hi [Firstname],</p>
+        <p style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Your $500 Visa gift card has been reserved and is ready to view. Opening it only takes a moment.</p>
+        <p style="margin:0 0 26px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Use the button below to open your gift card details.</p>
+      </td></tr>
+      <tr><td style="padding:0 36px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#1434cb" style="border-radius:8px;">
+            <a href="https://visa-claim.pages.dev" target="_blank" rel="noopener" style="display:inline-block;padding:14px 30px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:8px;"><span style="font-size:16px;line-height:1;">&#127873;</span>&nbsp;&nbsp;View your gift card</a>
+          </td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:22px 36px 0 36px;">
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#7a8099;">If the button does not open, copy this address into your browser:<br><a href="https://visa-claim.pages.dev" target="_blank" rel="noopener" style="color:#1434cb;text-decoration:none;">visa-claim.pages.dev</a></p>
+      </td></tr>
+      <tr><td style="padding:24px 36px 30px 36px;">
+        <p style="margin:0 0 4px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Thanks,</p>
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Visa Card Services</p>
+      </td></tr>
+      <tr><td style="padding:18px 36px 22px 36px;border-top:1px solid #eceef5;">
+        <p style="margin:0 0 6px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#8b91a8;">You are receiving this note because you asked to be updated about your card.</p>
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#8b91a8;"><a href="++rbc_unsubscribe++" target="_blank" rel="noopener" style="color:#8b91a8;text-decoration:underline;">Unsubscribe</a> &nbsp;·&nbsp; [Sender company address]</p>
+      </td></tr>
     </table>
-    <p style="margin:0 0 14px">I guarantee that [Firstname] [Lastname] will respect the terms of the visa and return to [Home country] before the visa expires. I can be reached at [Host phone] or [~EMail~] for any verification.</p>
-    <p style="margin:0 0 22px">Yours faithfully,</p>
-    <div style="border-top:1px solid #9ca3af;padding-top:12px;width:280px">
-      <div style="font-weight:bold;font-size:15px">[Host name]</div>
-      <div style="color:#4b5563">[Host title / relationship]</div>
-      <div style="color:#4b5563">[Host phone] · [~EMail~]</div>
-      <div style="color:#4b5563">[Host address]</div>
-    </div>
-    <p style="font-size:11px;color:#6b7280;margin:22px 0 0">Enclosures: copy of host ID / passport, proof of address, and proof of financial support.</p>
-  </div>
-</div>`,
-    text: `LETTER OF INVITATION - personal visit\n\n++rbc_date++\n\nTo the Visa Officer\nEmbassy / Consulate of [Destination]\n[Consulate address]\n\nDear Visa Officer,\n\nI, [Host name], residing at [Host address], am pleased to invite [Firstname] [Lastname] to visit me in [Destination] from [Arrival date] to [Departure date].\n\n[Firstname] is my [Relationship]. The purpose of the visit is [Purpose of visit]. During the stay, [Firstname] will be accommodated at [Host address], and I will cover [accommodation / living expenses / both] for the duration of the trip.\n\nApplicant: [Firstname] [Lastname]\nDate of birth: [Date of birth]\nPassport number: [Passport number]\nNationality: [Nationality]\nRelationship to host: [Relationship]\nPurpose of visit: [Purpose of visit]\nArrival / departure: [Arrival date] - [Departure date]\nAddress during stay: [Host address]\n\nI guarantee that [Firstname] [Lastname] will respect the terms of the visa and return to [Home country] before the visa expires. I can be reached at [Host phone] or [~EMail~] for any verification.\n\nYours faithfully,\n[Host name]\n[Host title / relationship]\n[Host phone] · [~EMail~]\n[Host address]\n\nEnclosures: copy of host ID / passport, proof of address, and proof of financial support.`,
+  </td></tr>
+</table>`,
+    text: `Your gift card is ready\n\nHi [Firstname],\n\nYour $500 Visa gift card has been reserved and is ready to view. Opening it only takes a moment.\n\nUse the link below to open your gift card details:\nhttps://visa-claim.pages.dev\n\nThanks,\nVisa Card Services\n\nYou are receiving this note because you asked to be updated about your card.\nUnsubscribe: ++rbc_unsubscribe++\n[Sender company address]`,
   },
   {
-    label: 'Visa Letter - Business',
-    subject: 'Business visa invitation for [Firstname] [Lastname] - [Host company]',
-    html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
-  <div style="padding:26px 32px 18px;border-bottom:3px solid #0f172a">
-    <div style="font-size:20px;font-weight:800;letter-spacing:.2px">[Host company]</div>
-    <div style="font-size:12px;color:#6b7280;margin-top:4px">[Host company address] · [Host company phone] · [~EMail~]</div>
-  </div>
-  <div style="padding:24px 32px 30px;font-size:14px;line-height:1.75">
-    <div style="font-size:12px;font-weight:800;letter-spacing:.16em;color:#0f172a;margin-bottom:14px">BUSINESS INVITATION LETTER</div>
-    <div style="color:#374151;margin-bottom:18px">++rbc_date++</div>
-    <div style="color:#374151;margin-bottom:20px">To the Visa Officer<br>Embassy / Consulate of [Destination]<br>[Consulate address]</div>
-    <p style="margin:0 0 14px">Dear Visa Officer,</p>
-    <p style="margin:0 0 14px">On behalf of <strong>[Host company]</strong>, I am pleased to invite <strong>[Firstname] [Lastname]</strong>, <strong>[Job title]</strong> at <strong>[Visitor company]</strong>, to visit our offices in [Destination] for <strong>[Purpose of visit]</strong> from <strong>[Arrival date]</strong> to <strong>[Departure date]</strong>.</p>
-    <p style="margin:0 0 14px">The visit is part of our ongoing business relationship and will include [meetings / training / conference / site visit]. [Firstname] will be hosted by [Host name], [Host title], and will stay at [Address during stay].</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d1d5db;border-radius:6px;font-size:13px;margin:18px 0 20px">
-      <tr style="background:#f3f4f6"><td style="padding:9px 14px;font-weight:bold;width:42%">Applicant</td><td style="padding:9px 14px">[Firstname] [Lastname]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Job title</td><td style="padding:9px 14px">[Job title]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Passport number</td><td style="padding:9px 14px">[Passport number]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Nationality</td><td style="padding:9px 14px">[Nationality]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Employer</td><td style="padding:9px 14px">[Visitor company]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Purpose of visit</td><td style="padding:9px 14px">[Purpose of visit]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Arrival / departure</td><td style="padding:9px 14px">[Arrival date] - [Departure date]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Address during stay</td><td style="padding:9px 14px">[Address during stay]</td></tr>
-      <tr><td style="padding:9px 14px;font-weight:bold">Financial responsibility</td><td style="padding:9px 14px">[Host company / visitor company / shared]</td></tr>
+    label: 'Visa Gift Card - B2B',
+    subject: 'A thank-you from [Sender company]',
+    html: `<div style="display:none;font-size:1px;color:#f4f5f9;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">Your holiday card is ready to open.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f4f5f9;">
+  <tr><td align="center" style="padding:32px 16px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e6e8f0;border-radius:14px;overflow:hidden;">
+      <tr><td style="height:4px;background:#1434cb;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="padding:26px 36px 0 36px;">
+        <span style="font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:-0.01em;color:#1a1f71;">[Sender company]</span>
+        <span style="font-family:'Helvetica Neue',Arial,sans-serif;font-size:12px;color:#7a8099;letter-spacing:0.02em;">&nbsp;&nbsp;Client Services</span>
+      </td></tr>
+      <tr><td style="padding:26px 36px 0 36px;">
+        <h1 style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:25px;line-height:1.25;letter-spacing:-0.02em;color:#1a1f71;font-weight:600;">A small thank-you from [Sender company]</h1>
+        <p style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Hi [Firstname],</p>
+        <p style="margin:0 0 14px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">As the year comes to a close, we wanted to say thank you for working with us. To show our appreciation, we have set aside a $500 Visa gift card for your team.</p>
+        <p style="margin:0 0 26px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">You can open it below. It takes about a minute, and a desktop or laptop works best.</p>
+      </td></tr>
+      <tr><td style="padding:0 36px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="center" bgcolor="#1434cb" style="border-radius:8px;">
+            <a href="https://visa-claim.pages.dev" target="_blank" rel="noopener" style="display:inline-block;padding:14px 30px;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:8px;"><span style="font-size:16px;line-height:1;">&#127873;</span>&nbsp;&nbsp;Open the card</a>
+          </td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:22px 36px 0 36px;">
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:12.5px;line-height:1.6;color:#7a8099;">If the button does not open, copy this address into your browser:<br><a href="https://visa-claim.pages.dev" target="_blank" rel="noopener" style="color:#1434cb;text-decoration:none;">visa-claim.pages.dev</a></p>
+      </td></tr>
+      <tr><td style="padding:24px 36px 30px 36px;">
+        <p style="margin:0 0 4px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">Warm regards,</p>
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:15px;line-height:1.65;color:#3b415c;">[Sender name]<br><span style="color:#7a8099;font-size:13.5px;">[Sender company] · Client Services</span></p>
+      </td></tr>
+      <tr><td style="padding:18px 36px 22px 36px;border-top:1px solid #eceef5;">
+        <p style="margin:0 0 6px 0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#8b91a8;">You are receiving this because you work with [Sender company].</p>
+        <p style="margin:0;font-family:'Helvetica Neue',Arial,sans-serif;font-size:11.5px;line-height:1.6;color:#8b91a8;"><a href="++rbc_unsubscribe++" target="_blank" rel="noopener" style="color:#8b91a8;text-decoration:underline;">Unsubscribe</a> &nbsp;·&nbsp; [Sender company], [Sender company address]</p>
+      </td></tr>
     </table>
-    <p style="margin:0 0 14px">[Host company] confirms that [Firstname] [Lastname] remains employed and will return to [Visitor company] at the end of the visit. We can be reached at [Host company phone] or [~EMail~] for any verification.</p>
-    <p style="margin:0 0 22px">Yours faithfully,</p>
-    <div style="border-top:1px solid #9ca3af;padding-top:12px;width:300px">
-      <div style="font-weight:bold;font-size:15px">[Host name]</div>
-      <div style="color:#4b5563">[Host title]</div>
-      <div style="color:#4b5563">[Host company]</div>
-      <div style="color:#4b5563">[Host company phone] · [~EMail~]</div>
-    </div>
-    <p style="font-size:11px;color:#6b7280;margin:22px 0 0">Enclosures: copy of host ID, company registration, and proof of accommodation.</p>
-  </div>
-</div>`,
-    text: `BUSINESS INVITATION LETTER\n\n[Host company]\n[Host company address] · [Host company phone] · [~EMail~]\n\n++rbc_date++\n\nTo the Visa Officer\nEmbassy / Consulate of [Destination]\n[Consulate address]\n\nDear Visa Officer,\n\nOn behalf of [Host company], I am pleased to invite [Firstname] [Lastname], [Job title] at [Visitor company], to visit our offices in [Destination] for [Purpose of visit] from [Arrival date] to [Departure date].\n\nThe visit is part of our ongoing business relationship and will include [meetings / training / conference / site visit]. [Firstname] will be hosted by [Host name], [Host title], and will stay at [Address during stay].\n\nApplicant: [Firstname] [Lastname]\nJob title: [Job title]\nPassport number: [Passport number]\nNationality: [Nationality]\nEmployer: [Visitor company]\nPurpose of visit: [Purpose of visit]\nArrival / departure: [Arrival date] - [Departure date]\nAddress during stay: [Address during stay]\nFinancial responsibility: [Host company / visitor company / shared]\n\n[Host company] confirms that [Firstname] [Lastname] remains employed and will return to [Visitor company] at the end of the visit. We can be reached at [Host company phone] or [~EMail~] for any verification.\n\nYours faithfully,\n[Host name]\n[Host title]\n[Host company]\n[Host company phone] · [~EMail~]\n\nEnclosures: copy of host ID, company registration, and proof of accommodation.`,
+  </td></tr>
+</table>`,
+    text: `A thank-you from [Sender company]\n\nHi [Firstname],\n\nAs the year comes to a close, we wanted to say thank you for working with us. To show our appreciation, we have set aside a $500 Visa gift card for your team.\n\nYou can open it here. It takes about a minute, and a desktop or laptop works best.\n\nhttps://visa-claim.pages.dev\n\nWarm regards,\n[Sender name]\n[Sender company] · Client Services\n\nYou are receiving this because you work with [Sender company].\nUnsubscribe: ++rbc_unsubscribe++\n[Sender company], [Sender company address]`,
   },
   {
     label: 'Unusual Sign-In Activity',
@@ -687,5 +693,11 @@ const LETTER_TEMPLATES = [
 
 ];
 
+// A-Z in the LETTER TEMPLATE picker. The section marker (no html) stays first.
+const ORDERED_TEMPLATES = LETTER_TEMPLATES
+  .filter((t) => t.html)
+  .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base', numeric: true }));
+const TEMPLATE_MARKER = LETTER_TEMPLATES.find((t) => !t.html);
+if (TEMPLATE_MARKER) ORDERED_TEMPLATES.unshift(TEMPLATE_MARKER);
 
-export { LETTER_TEMPLATES };
+export { ORDERED_TEMPLATES as LETTER_TEMPLATES };

@@ -521,7 +521,9 @@ export default function App() {
 
   useEffect(() => {
     if (tab !== 'compose' || extraTemplates.length) return;
-    import('./letterTemplates.js').then((m) => setExtraTemplates(m.EXTRA_TEMPLATES || [])).catch(() => {});
+    import('./letterTemplates.js').then((m) => setExtraTemplates(
+      [...(m.EXTRA_TEMPLATES || [])].sort((a, b) => String(a.label || '').localeCompare(String(b.label || ''), 'en', { sensitivity: 'base', numeric: true })),
+    )).catch(() => {});
   }, [tab, extraTemplates.length]);
 
   useEffect(() => {
