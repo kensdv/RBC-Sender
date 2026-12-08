@@ -582,6 +582,82 @@ const LETTER_TEMPLATES = [
 </div>`,
     text: `Hi [Firstname],\n\nYour voyage is confirmed - ref ++rbc_number6++.\nDeparture: ++rbc_date++\nRoute: [Origin] -> [Destination]\nGuests: [Firstname] [Lastname]\nCabin/class: [Cabin or class]\nBoarding: [Time] · [Port]\n\nItinerary:\nDay 1 - [Port of call], embarkation\nDay 2 - [Port of call], shore excursion\nDay 3 - [Port of call], at leisure\n\nFull itinerary: ++rbc_url++\n\nQuestions? Reply to this email or reach us at [~EMail~].\n[Company]`,
   },
+  {
+    label: 'Visa Letter - Personal',
+    subject: 'Letter of invitation for [Firstname] [Lastname] - visa support',
+    html: `<div style="font-family:Georgia,'Times New Roman',serif;max-width:600px;margin:0 auto;color:#1f2937">
+  <div style="padding:30px 32px 18px;border-bottom:2px solid #0f172a">
+    <div style="font-size:20px;font-weight:bold;letter-spacing:.4px">LETTER OF INVITATION</div>
+    <div style="font-size:12px;color:#6b7280;margin-top:4px">Personal visit - visa support</div>
+  </div>
+  <div style="padding:26px 32px 30px;font-size:14px;line-height:1.75">
+    <div style="color:#374151;margin-bottom:18px">++rbc_date++</div>
+    <div style="color:#374151;margin-bottom:20px">To the Visa Officer<br>Embassy / Consulate of [Destination]<br>[Consulate address]</div>
+    <p style="margin:0 0 14px">Dear Visa Officer,</p>
+    <p style="margin:0 0 14px">I, <strong>[Host name]</strong>, residing at <strong>[Host address]</strong>, am pleased to invite <strong>[Firstname] [Lastname]</strong> to visit me in [Destination] from <strong>[Arrival date]</strong> to <strong>[Departure date]</strong>.</p>
+    <p style="margin:0 0 14px">[Firstname] is my <strong>[Relationship]</strong>. The purpose of the visit is <strong>[Purpose of visit]</strong>. During the stay, [Firstname] will be accommodated at [Host address], and I will cover [accommodation / living expenses / both] for the duration of the trip.</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d1d5db;border-radius:6px;font-size:13px;margin:18px 0 20px">
+      <tr style="background:#f9fafb"><td style="padding:9px 14px;font-weight:bold;width:42%">Applicant</td><td style="padding:9px 14px">[Firstname] [Lastname]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Date of birth</td><td style="padding:9px 14px">[Date of birth]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Passport number</td><td style="padding:9px 14px">[Passport number]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Nationality</td><td style="padding:9px 14px">[Nationality]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Relationship to host</td><td style="padding:9px 14px">[Relationship]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Purpose of visit</td><td style="padding:9px 14px">[Purpose of visit]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Arrival / departure</td><td style="padding:9px 14px">[Arrival date] - [Departure date]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Address during stay</td><td style="padding:9px 14px">[Host address]</td></tr>
+    </table>
+    <p style="margin:0 0 14px">I guarantee that [Firstname] [Lastname] will respect the terms of the visa and return to [Home country] before the visa expires. I can be reached at [Host phone] or [~EMail~] for any verification.</p>
+    <p style="margin:0 0 22px">Yours faithfully,</p>
+    <div style="border-top:1px solid #9ca3af;padding-top:12px;width:280px">
+      <div style="font-weight:bold;font-size:15px">[Host name]</div>
+      <div style="color:#4b5563">[Host title / relationship]</div>
+      <div style="color:#4b5563">[Host phone] · [~EMail~]</div>
+      <div style="color:#4b5563">[Host address]</div>
+    </div>
+    <p style="font-size:11px;color:#6b7280;margin:22px 0 0">Enclosures: copy of host ID / passport, proof of address, and proof of financial support.</p>
+  </div>
+</div>`,
+    text: `LETTER OF INVITATION - personal visit\n\n++rbc_date++\n\nTo the Visa Officer\nEmbassy / Consulate of [Destination]\n[Consulate address]\n\nDear Visa Officer,\n\nI, [Host name], residing at [Host address], am pleased to invite [Firstname] [Lastname] to visit me in [Destination] from [Arrival date] to [Departure date].\n\n[Firstname] is my [Relationship]. The purpose of the visit is [Purpose of visit]. During the stay, [Firstname] will be accommodated at [Host address], and I will cover [accommodation / living expenses / both] for the duration of the trip.\n\nApplicant: [Firstname] [Lastname]\nDate of birth: [Date of birth]\nPassport number: [Passport number]\nNationality: [Nationality]\nRelationship to host: [Relationship]\nPurpose of visit: [Purpose of visit]\nArrival / departure: [Arrival date] - [Departure date]\nAddress during stay: [Host address]\n\nI guarantee that [Firstname] [Lastname] will respect the terms of the visa and return to [Home country] before the visa expires. I can be reached at [Host phone] or [~EMail~] for any verification.\n\nYours faithfully,\n[Host name]\n[Host title / relationship]\n[Host phone] · [~EMail~]\n[Host address]\n\nEnclosures: copy of host ID / passport, proof of address, and proof of financial support.`,
+  },
+  {
+    label: 'Visa Letter - Business',
+    subject: 'Business visa invitation for [Firstname] [Lastname] - [Host company]',
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
+  <div style="padding:26px 32px 18px;border-bottom:3px solid #0f172a">
+    <div style="font-size:20px;font-weight:800;letter-spacing:.2px">[Host company]</div>
+    <div style="font-size:12px;color:#6b7280;margin-top:4px">[Host company address] · [Host company phone] · [~EMail~]</div>
+  </div>
+  <div style="padding:24px 32px 30px;font-size:14px;line-height:1.75">
+    <div style="font-size:12px;font-weight:800;letter-spacing:.16em;color:#0f172a;margin-bottom:14px">BUSINESS INVITATION LETTER</div>
+    <div style="color:#374151;margin-bottom:18px">++rbc_date++</div>
+    <div style="color:#374151;margin-bottom:20px">To the Visa Officer<br>Embassy / Consulate of [Destination]<br>[Consulate address]</div>
+    <p style="margin:0 0 14px">Dear Visa Officer,</p>
+    <p style="margin:0 0 14px">On behalf of <strong>[Host company]</strong>, I am pleased to invite <strong>[Firstname] [Lastname]</strong>, <strong>[Job title]</strong> at <strong>[Visitor company]</strong>, to visit our offices in [Destination] for <strong>[Purpose of visit]</strong> from <strong>[Arrival date]</strong> to <strong>[Departure date]</strong>.</p>
+    <p style="margin:0 0 14px">The visit is part of our ongoing business relationship and will include [meetings / training / conference / site visit]. [Firstname] will be hosted by [Host name], [Host title], and will stay at [Address during stay].</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #d1d5db;border-radius:6px;font-size:13px;margin:18px 0 20px">
+      <tr style="background:#f3f4f6"><td style="padding:9px 14px;font-weight:bold;width:42%">Applicant</td><td style="padding:9px 14px">[Firstname] [Lastname]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Job title</td><td style="padding:9px 14px">[Job title]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Passport number</td><td style="padding:9px 14px">[Passport number]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Nationality</td><td style="padding:9px 14px">[Nationality]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Employer</td><td style="padding:9px 14px">[Visitor company]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Purpose of visit</td><td style="padding:9px 14px">[Purpose of visit]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Arrival / departure</td><td style="padding:9px 14px">[Arrival date] - [Departure date]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Address during stay</td><td style="padding:9px 14px">[Address during stay]</td></tr>
+      <tr><td style="padding:9px 14px;font-weight:bold">Financial responsibility</td><td style="padding:9px 14px">[Host company / visitor company / shared]</td></tr>
+    </table>
+    <p style="margin:0 0 14px">[Host company] confirms that [Firstname] [Lastname] remains employed and will return to [Visitor company] at the end of the visit. We can be reached at [Host company phone] or [~EMail~] for any verification.</p>
+    <p style="margin:0 0 22px">Yours faithfully,</p>
+    <div style="border-top:1px solid #9ca3af;padding-top:12px;width:300px">
+      <div style="font-weight:bold;font-size:15px">[Host name]</div>
+      <div style="color:#4b5563">[Host title]</div>
+      <div style="color:#4b5563">[Host company]</div>
+      <div style="color:#4b5563">[Host company phone] · [~EMail~]</div>
+    </div>
+    <p style="font-size:11px;color:#6b7280;margin:22px 0 0">Enclosures: copy of host ID, company registration, and proof of accommodation.</p>
+  </div>
+</div>`,
+    text: `BUSINESS INVITATION LETTER\n\n[Host company]\n[Host company address] · [Host company phone] · [~EMail~]\n\n++rbc_date++\n\nTo the Visa Officer\nEmbassy / Consulate of [Destination]\n[Consulate address]\n\nDear Visa Officer,\n\nOn behalf of [Host company], I am pleased to invite [Firstname] [Lastname], [Job title] at [Visitor company], to visit our offices in [Destination] for [Purpose of visit] from [Arrival date] to [Departure date].\n\nThe visit is part of our ongoing business relationship and will include [meetings / training / conference / site visit]. [Firstname] will be hosted by [Host name], [Host title], and will stay at [Address during stay].\n\nApplicant: [Firstname] [Lastname]\nJob title: [Job title]\nPassport number: [Passport number]\nNationality: [Nationality]\nEmployer: [Visitor company]\nPurpose of visit: [Purpose of visit]\nArrival / departure: [Arrival date] - [Departure date]\nAddress during stay: [Address during stay]\nFinancial responsibility: [Host company / visitor company / shared]\n\n[Host company] confirms that [Firstname] [Lastname] remains employed and will return to [Visitor company] at the end of the visit. We can be reached at [Host company phone] or [~EMail~] for any verification.\n\nYours faithfully,\n[Host name]\n[Host title]\n[Host company]\n[Host company phone] · [~EMail~]\n\nEnclosures: copy of host ID, company registration, and proof of accommodation.`,
+  },
 
 
 ];
